@@ -1,0 +1,69 @@
+"""Step 7a: VNN-LIB properties for a cell and alpha,beta-CROWN runs (as a script, see README).
+
+P2 on h: unsafe iff (Y_0 >= 0 and Y_1 <= 0) or (Y_0 <= 0 and Y_1 >= 0). VNN-LIB has no strict
+inequalities, so points with an output exactly at 0 count as unsafe: a "sat" must be checked
+with cex.check before it is reported.
+P3 on gM: unsafe iff Y_0 <= -ETA.
+"""
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+from svai_project.cells import ETA, RESULTS_DIR, Cell
+from svai_project.compose import onnx_path
+from svai_project.data import ROOT
+
+ABCROWN = ROOT / "vendor" / "alpha-beta-CROWN" / "complete_verifier" / "abcrown.py"
+CONFIG = ROOT / "configs" / "abcrown_cpu.yaml"
+WORK = RESULTS_DIR / "abcrown"
+KIND = {"P2": "h", "P3": "gM"}
+
+UNSAFE = {
+    "P2": "(assert (or (and (>= Y_0 0) (<= Y_1 0)) (and (<= Y_0 0) (>= Y_1 0))))",
+    "P3": f"(assert (<= Y_0 {-ETA!r}))",
+}
+
+
+def write_vnnlib(path: Path, prop: str, lo: np.ndarray, hi: np.ndarray) -> Path:
+    n_out = 2 if prop == "P2" else 1
+    lines = [f"(declare-const X_{i} Real)" for i in range(len(lo))]
+    lines += [f"(declare-const Y_{j} Real)" for j in range(n_out)]
+    for i, (a, b) in enumerate(zip(lo, hi)):
+        lines += [f"(assert (>= X_{i} {float(a)!r}))", f"(assert (<= X_{i} {float(b)!r}))"]
+    lines.append(UNSAFE[prop])
+    path.write_text("\n".join(lines) + "\n")
+    return path
+
+
+def run(net: str, prop: str, cell: Cell, timeout: float = 60.0) -> dict:
+    """Run abcrown on one (net, property, cell). status: unsat (verified), sat, timeout or error."""
+    return run_box(net, prop, *cell.box(prop), f"c{cell.id}", timeout)
+
+
+def run_box(net: str, prop: str, lo: np.ndarray, hi: np.ndarray, name: str, timeout: float = 60.0) -> dict:
+    WORK.mkdir(parents=True, exist_ok=True)
+    stem = WORK / f"{net}_{prop}_{name}"
+    vnnlib = write_vnnlib(stem.with_suffix(".vnnlib"), prop, lo, hi)
+    result, cex, log = stem.with_suffix(".out"), stem.with_suffix(".cex"), stem.with_suffix(".log")
+    result.unlink(missing_ok=True), cex.unlink(missing_ok=True)
+    cmd = [sys.executable, str(ABCROWN), "--config", str(CONFIG),
+           "--onnx_path", str(onnx_path(net, KIND[prop])), "--vnnlib_path", str(vnnlib),
+           "--results_file", str(result), "--save_adv_example", "--cex_path", str(cex),
+           "--timeout", str(timeout)]
+    t = time.perf_counter()
+    try:
+        # cwd=WORK: abcrown writes its caches in the working directory.
+        p = subprocess.run(cmd, cwd=WORK, capture_output=True, text=True, timeout=3 * timeout + 120)
+        log.write_text(p.stdout + p.stderr)
+    except subprocess.TimeoutExpired:
+        return {"status": "timeout", "time": time.perf_counter() - t, "x": None}
+    elapsed = time.perf_counter() - t
+    text = result.read_text() if result.exists() else ""
+    status = text.split()[0] if text.strip() else "error"
+    xs = re.findall(r"\(X_(\d+)\s+([^\s)]+)\)", text)
+    x = np.array([float(v) for _, v in sorted(xs, key=lambda m: int(m[0]))]) if xs else None
+    return {"status": status, "time": elapsed, "x": x}
