@@ -6,8 +6,28 @@ readme = "README.md"
 authors = [
     { name = "Ricky1", email = "riccardo.samaritan@gmail.com" }
 ]
-requires-python = ">=3.12"
-dependencies = []
+requires-python = "~=3.11.0"
+dependencies = [
+    "auto-lirpa",
+    "gurobipy<13.0.0",
+    "highspy>=1.16.1",
+    "onnx>=1.20.1",
+    "onnx2pytorch",
+    "onnxoptimizer>=0.4.2",
+    "onnxruntime>=1.24.1",
+    "onnxscript>=0.7.0",
+    "onnxsim>=0.4.36",
+    "pandas>=3.1.2",
+    "psutil>=7.2.2",
+    "pyyaml>=6.0.4",
+    "scipy>=1.17.1",
+    "skl2onnx>=1.21.0",
+    "sortedcontainers>=2.4.0",
+    "sympy>=1.14.0",
+    "termcolor>=3.4.0",
+    "torch==2.11.0",
+    "vnnlib>=1.2",
+]
 
 [project.scripts]
 svai-project = "svai_project:main"
@@ -15,3 +35,13 @@ svai-project = "svai_project:main"
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.uv.workspace]
+members = [
+    "vendor/alpha-beta-CROWN",
+    "vendor/alpha-beta-CROWN/auto_LiRPA",
+]
+
+[tool.uv.sources]
+auto-lirpa = { workspace = true, editable = true }
+onnx2pytorch = { git = "https://github.com/Verified-Intelligence/onnx2pytorch", rev = "bae71f32f65534b7b13aa3a40d797919a94ace45" }

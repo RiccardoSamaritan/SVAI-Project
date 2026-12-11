@@ -1,0 +1,13 @@
+# Minimal config: CPU, input split (few perturbed inputs), PGD before BaB to find counterexamples.
+general:
+  device: cpu
+solver:
+  batch_size: 1024
+bab:
+  timeout: 60
+  branching:
+    method: sb  # kfsb (the default) only works for ReLU splits
+    input_split:
+      enable: True
+attack:
+  pgd_order: before
