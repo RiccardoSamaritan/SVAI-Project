@@ -87,6 +87,13 @@ class PriorsDiff(nn.Module):
         return self.f(self.shift(x)) - self.f(x)
 
 
+def copies(kind: str) -> list[nn.Linear]:
+    """Input maps of the two copies of f inside `kind`: copy k computes f(copies(kind)[k](x))."""
+    if kind == "gM":
+        return [shift_priors(0.0), shift_priors(1.0)]
+    return [insert_race(0.0), insert_race(1.0)]
+
+
 BUILDERS = {"h": RacePair, "d": RaceDiff, "gM": PriorsDiff}
 N_INPUTS = {"h": N_NON_SENSITIVE, "d": N_NON_SENSITIVE, "gM": N_FULL}
 
