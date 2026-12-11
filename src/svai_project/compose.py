@@ -11,6 +11,7 @@ Run `uv run python -m svai_project.compose` to export the 6 ONNX files to models
 """
 from pathlib import Path
 
+import onnx
 import torch
 import torch.nn as nn
 
@@ -112,7 +113,27 @@ def export_onnx(module: nn.Module, path: Path, n_inputs: int) -> Path:
         output_names=["y"],
         dynamo=False,
     )
+    _drop_identities(path)
     return path
+
+
+def _drop_identities(path: Path) -> None:
+    """The exporter merges identical weights (race0 and race1 share theirs) behind Identity nodes,
+    which onnx2pytorch (used by alpha,beta-CROWN) cannot load: read the initializer directly."""
+    model = onnx.load(path)
+    graph = model.graph
+    alias = {n.output[0]: n.input[0] for n in graph.node if n.op_type == "Identity"}
+    keep = [n for n in graph.node if n.op_type != "Identity"]
+    for n in keep:
+        for i, name in enumerate(n.input):
+            while name in alias:
+                name = alias[name]
+            n.input[i] = name
+    del graph.node[:]
+    graph.node.extend(keep)
+    assert not {o.name for o in graph.output} & alias.keys()
+    onnx.checker.check_model(model)
+    onnx.save(model, path)
 
 
 def onnx_path(model_name: str, kind: str) -> Path:
