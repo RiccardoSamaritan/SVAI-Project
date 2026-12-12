@@ -29,6 +29,11 @@ from svai_project.data import FEATURES, ROOT, encode, load_filtered
 from svai_project.models import load
 
 ETA = 1e-4  # P3 holds iff gM(x) >= -ETA
+# P1 (|d| <= tau, d = f(x, race=1) - f(x, race=0), logit units) is checked for every tau here.
+# P2 asks only whether the decision flips; near the boundary it fails on almost every cell of fS
+# and is borderline (f = 0 for both races) on fB, so it cannot rank the methods. The tau scan
+# gives a graded answer. The grid spans max|d| over the sampled cells of fS (10%..max: 0.11..1.07).
+TAUS = (0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 1.0)
 RESULTS_DIR = ROOT / "results"
 NETS = ["fS", "fB"]
 

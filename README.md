@@ -28,6 +28,7 @@ uv run python -m svai_project.compose    # h, d, gM -> models/*.onnx
 uv run python -m svai_project.cells      # enumeration of all candidate cells + sample -> results/ (~3 min)
 uv run python -m svai_project.run --pilot                        # one sampled cell per stratum
 uv run python -m svai_project.run --methods lirpa,milp,abcrown   # the whole sample -> results/runs.jsonl
+uv run python -m svai_project.run --methods abcrown-p1           # P1 tau scan with alpha,beta-CROWN
 uv run python -m svai_project.analysis   # tables -> results/*.csv
 ```
 
@@ -36,3 +37,9 @@ fixed inside each cell (492,800 candidates); for P3 race is fixed too, one box p
 priors_count <= 37 so that priors + 1 stays in the observed range. The width scan
 (`python -m svai_project.scan`) showed why: with those features free no method certifies anything.
 100 cells are sampled with a fixed rule, stratified on the enumeration outcome (see `cells.py`).
+
+Properties: P1 `|f(x, race=1) - f(x, race=0)| <= tau` for every tau in `cells.TAUS` (the graded,
+main fairness property: P2, "the decision does not flip", is kept for comparison but is violated
+near the boundary on almost every cell of fS and borderline on fB); P3 monotonicity in priors.
+P1 for IBP/CROWN/alpha-CROWN and the MILP comes from their bounds on d (`analysis.p1_scan`).
+

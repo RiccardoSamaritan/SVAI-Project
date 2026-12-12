@@ -80,5 +80,10 @@ def p2_certified(h_lb, h_ub, d_lb=None, d_ub=None) -> bool:
     return bool(a_empty and b_empty)
 
 
+def p1_certified(d_lb, d_ub, tau: float) -> bool:
+    """P1 holds on the box if |d| <= tau everywhere."""
+    return bool(max(-d_lb[0], d_ub[0]) <= tau)
+
+
 def p3_certified(gM_lb) -> bool:
     return bool(gM_lb[0] >= -ETA)

@@ -7,6 +7,9 @@ Cells come from results/sample.csv (cells.py). On a sampled cell P3 has one box 
 method's P3 outcome combines the two. Rows already in the file are skipped, so an interrupted run
 resumes where it stopped.
 
+Methods: lirpa (IBP, CROWN, alpha-CROWN on the whole cell), milp, milp-int, abcrown (P2, P3),
+abcrown-p1 (P1 at every tau in --taus). P1 for lirpa and MILP comes from their d bounds, in analysis.py.
+
 Status: verified / falsified (a counterexample that cex.check confirms in float64 and onnxruntime)
 / borderline (|margin| below cex.TOL) / spurious (the verifier's counterexample does not violate
 the property) / unknown (time limit, or the bounds are too loose).
@@ -19,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from svai_project import abcrown_run, bounds, cex, milp
-from svai_project.cells import NETS, RESULTS_DIR, candidate, load_sample
+from svai_project.cells import NETS, RESULTS_DIR, TAUS, candidate, load_sample
 from svai_project.models import load
 
 OUT = RESULTS_DIR / "runs.jsonl"  # JSON lines: rows of different methods have different fields
@@ -106,10 +109,14 @@ def _decide(net, prop, box, r, bound):
     return {f"{p}_status": "unknown"}
 
 
-def _verdict(net, prop, box, x):
+def p1_col(tau: float) -> str:
+    return f"p1_t{tau:g}"
+
+
+def _verdict(net, prop, box, x, tau=None, p=None):
     """A claimed counterexample: falsified only if cex.check confirms it, else its class."""
-    p = prop.lower()
-    c = cex.check(net, prop, x, *box)
+    p = p or prop.lower()
+    c = cex.check(net, prop, x, *box, tau=tau)
     status = "falsified" if c["cex"] == "real" else c["cex"]
     return ({f"{p}_status": status} | {f"{p}_{k}": v for k, v in c.items()}
             | {f"{p}_x": " ".join(f"{v:.6g}" for v in x)})
@@ -137,14 +144,31 @@ def abcrown_row(net, cell, timeout):
     return row
 
 
+def abcrown_p1_row(net, cell, timeout, taus):
+    """P1 at every tau: |d| <= tau on the d network."""
+    row = {"method": "abcrown-P1", "encoding": "shared"}
+    lo, hi = cell.box("P1")
+    for tau in taus:
+        p = p1_col(tau)
+        r = abcrown_run.run_box(net, "P1", lo, hi, f"c{cell.id}_t{tau:g}", timeout, tau=tau)
+        status = {"unsat": "verified", "sat": "falsified"}.get(r["status"], "unknown")
+        if status == "falsified" and r["x"] is not None:
+            row |= _verdict(net, "P1", (lo, hi), r["x"], tau=tau, p=p)
+        else:
+            row[f"{p}_status"] = status
+        row |= {f"{p}_raw": r["status"], f"{p}_time": r["time"]}
+    return row
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pilot", action="store_true", help="only the first sampled cell of each stratum")
     ap.add_argument("--cells", type=lambda s: [int(c) for c in s.split(",")], help="cell ids")
     ap.add_argument("--nets", default=",".join(NETS))
-    ap.add_argument("--methods", default="lirpa,milp,abcrown", help="lirpa, milp, milp-int, abcrown")
-    ap.add_argument("--milp-time", type=float, default=120.0, help="seconds per MILP query (6 per cell)")
-    ap.add_argument("--abcrown-time", type=float, default=60.0, help="seconds per box (3 per cell)")
+    ap.add_argument("--methods", default="lirpa,milp,abcrown",
+                    help="lirpa, milp, milp-int, abcrown, abcrown-p1")
+    ap.add_argument("--taus", type=lambda s: [float(t) for t in s.split(",")], default=list(TAUS),
+                    help="P1 thresholds (logit units), for abcrown-p1")
     args = ap.parse_args()
 
     if args.cells:
@@ -170,6 +194,8 @@ def main() -> None:
                     jobs.append(([name], lambda i=integer: [milp_row(net, f, cell, i, args.milp_time)]))
             if "abcrown" in methods:
                 jobs.append((["abcrown"], lambda: [abcrown_row(net, cell, args.abcrown_time)]))
+            if "abcrown-p1" in methods:
+                jobs.append((["abcrown-P1"], lambda: [abcrown_p1_row(net, cell, args.abcrown_time, args.taus)]))
             for names, job in jobs:
                 if all((net, str(cell.id), m, e) in done for m in names
                        for e in (["shared", "two-pass"] if m in bounds.METHODS else ["shared"])):
@@ -180,6 +206,7 @@ def main() -> None:
                 for r in rows:
                     print(f"{net} cell {cell.id:>6} {r['method']:<12}{r['encoding']:<9}"
                           f" P2 {r.get('p2_status', ''):<10} P3 {r.get('p3_status', ''):<10}"
+                          f" P1 {' '.join(r[c][0] for c in r if c.startswith('p1_t') and c.endswith('_status'))}"
                           f" {r.get('p2_time', np.nan) + r.get('p3_time', np.nan):7.2f}s", flush=True)
 
 

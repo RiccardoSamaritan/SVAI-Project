@@ -4,6 +4,7 @@ P2 on h: unsafe iff (Y_0 >= 0 and Y_1 <= 0) or (Y_0 <= 0 and Y_1 >= 0). VNN-LIB 
 inequalities, so points with an output exactly at 0 count as unsafe: a "sat" must be checked
 with cex.check before it is reported.
 P3 on gM: unsafe iff Y_0 <= -ETA.
+P1 on d with threshold tau: unsafe iff Y_0 >= tau or Y_0 <= -tau.
 """
 import re
 import subprocess
@@ -20,7 +21,7 @@ from svai_project.data import ROOT
 ABCROWN = ROOT / "vendor" / "alpha-beta-CROWN" / "complete_verifier" / "abcrown.py"
 CONFIG = ROOT / "configs" / "abcrown_cpu.yaml"
 WORK = RESULTS_DIR / "abcrown"
-KIND = {"P2": "h", "P3": "gM"}
+KIND = {"P1": "d", "P2": "h", "P3": "gM"}
 
 UNSAFE = {
     "P2": "(assert (or (and (>= Y_0 0) (<= Y_1 0)) (and (<= Y_0 0) (>= Y_1 0))))",
@@ -28,13 +29,19 @@ UNSAFE = {
 }
 
 
-def write_vnnlib(path: Path, prop: str, lo: np.ndarray, hi: np.ndarray) -> Path:
+def unsafe(prop: str, tau: float | None = None) -> str:
+    if prop == "P1":
+        return f"(assert (or (>= Y_0 {float(tau)!r}) (<= Y_0 {-float(tau)!r})))"
+    return UNSAFE[prop]
+
+
+def write_vnnlib(path: Path, prop: str, lo: np.ndarray, hi: np.ndarray, tau: float | None = None) -> Path:
     n_out = 2 if prop == "P2" else 1
     lines = [f"(declare-const X_{i} Real)" for i in range(len(lo))]
     lines += [f"(declare-const Y_{j} Real)" for j in range(n_out)]
     for i, (a, b) in enumerate(zip(lo, hi)):
         lines += [f"(assert (>= X_{i} {float(a)!r}))", f"(assert (<= X_{i} {float(b)!r}))"]
-    lines.append(UNSAFE[prop])
+    lines.append(unsafe(prop, tau))
     path.write_text("\n".join(lines) + "\n")
     return path
 
@@ -44,10 +51,11 @@ def run(net: str, prop: str, cell: Cell, timeout: float = 60.0) -> dict:
     return run_box(net, prop, *cell.box(prop), f"c{cell.id}", timeout)
 
 
-def run_box(net: str, prop: str, lo: np.ndarray, hi: np.ndarray, name: str, timeout: float = 60.0) -> dict:
+def run_box(net: str, prop: str, lo: np.ndarray, hi: np.ndarray, name: str, timeout: float = 60.0,
+            tau: float | None = None) -> dict:
     WORK.mkdir(parents=True, exist_ok=True)
     stem = WORK / f"{net}_{prop}_{name}"
-    vnnlib = write_vnnlib(stem.with_suffix(".vnnlib"), prop, lo, hi)
+    vnnlib = write_vnnlib(stem.with_suffix(".vnnlib"), prop, lo, hi, tau)
     result, cex, log = stem.with_suffix(".out"), stem.with_suffix(".cex"), stem.with_suffix(".log")
     result.unlink(missing_ok=True), cex.unlink(missing_ok=True)
     cmd = [sys.executable, str(ABCROWN), "--config", str(CONFIG),

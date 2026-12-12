@@ -1,6 +1,8 @@
 """Step 10: tables from results/enum.csv and results/runs.jsonl.
 
   outcomes  (Q1, Q2)  verified / falsified / unknown per method, against the integer truth
+  p1_scan   (Q1, Q2)  P1 (|d| <= tau) at every tau of cells.TAUS: the graded version of P2. lirpa and
+                      MILP from their d bounds; abcrown-P1 and split from their own runs
   losses    (Q3)      bound loss of each method: total = integer min - method lower bound,
                       split by the MILP (when optimal) into method-vs-continuous and continuous-vs-integer
   times               seconds per cell and property
@@ -9,9 +11,12 @@
 
 Run `uv run python -m svai_project.analysis`; the tables are also written to results/*.csv.
 """
+import numpy as np
 import pandas as pd
 
-from svai_project.cells import NETS, RESULTS_DIR
+from svai_project.bounds import METHODS as LIRPA
+from svai_project.cells import NETS, RESULTS_DIR, TAUS
+from svai_project.cex import TOL
 from svai_project.data import load_split
 from svai_project.models import load
 from svai_project.train import report
@@ -24,6 +29,7 @@ def outcomes(runs: pd.DataFrame, enum: pd.DataFrame) -> pd.DataFrame:
     out = []
     for p in ("p2", "p3"):
         g = df.assign(prop=p.upper(), status=df[f"{p}_status"], unsafe=df[f"{p}_viol"] > 0)
+        g = g[g.status.notna()]  # rows of methods that did not run this property (abcrown-P1)
         out.append(g.groupby(["prop", "net", "method", "encoding"]).apply(lambda s: pd.Series({
             "cells": len(s),
             "unsafe_cells": s.unsafe.sum(),  # integer truth
@@ -35,6 +41,43 @@ def outcomes(runs: pd.DataFrame, enum: pd.DataFrame) -> pd.DataFrame:
             # Must be 0: a verified cell with an integer violation means an unsound result.
             "verified_but_unsafe": ((s.status == "verified") & s.unsafe).sum(),
             # Continuous counterexample on an integer-safe cell: the relaxation, not the method.
+            "falsified_but_int_safe": ((s.status == "falsified") & ~s.unsafe).sum(),
+        }), include_groups=False))
+    return pd.concat(out).reset_index()
+
+
+def _p1_status(r: pd.Series, tau: float) -> str:
+    col = f"p1_t{tau:g}_status"
+    if col in r and isinstance(r[col], str):
+        return r[col]
+    proven = np.max([-r.get("d_lb", np.nan), r.get("d_ub", np.nan)])  # NaN if the method has no d bounds
+    if r.method in LIRPA:
+        return "verified" if proven <= tau else "unknown"
+    if r.method.startswith("MILP"):
+        if np.nanmax([r.get("d_max_t", np.nan), r.get("d_min_t", np.nan), -np.inf]) > tau + TOL:  # found |d| > tau
+            return "falsified"
+        if proven <= tau:
+            return "verified"
+        return "borderline" if proven <= tau + TOL else "unknown"
+    return "n/a"  # e.g. abcrown rows, which only ran P2 and P3
+
+
+def p1_scan(runs: pd.DataFrame, enum: pd.DataFrame, taus=TAUS) -> pd.DataFrame:
+    df = runs.merge(enum[["net", "cell", "d_min", "d_max"]], on=["net", "cell"])
+    absd = np.maximum(df.d_max.abs(), df.d_min.abs())  # integer truth: max |d| over the cell
+    out = []
+    for tau in taus:
+        g = df.assign(tau=tau, status=df.apply(_p1_status, axis=1, tau=tau), unsafe=absd > tau)
+        g = g[g.status != "n/a"]
+        out.append(g.groupby(["tau", "net", "method", "encoding"]).apply(lambda s: pd.Series({
+            "cells": len(s),
+            "unsafe_cells": s.unsafe.sum(),
+            "verified": (s.status == "verified").sum(),
+            "falsified": (s.status == "falsified").sum(),
+            "borderline": (s.status == "borderline").sum(),
+            "spurious": (s.status == "spurious").sum(),
+            "unknown": (s.status == "unknown").sum(),
+            "verified_but_unsafe": ((s.status == "verified") & s.unsafe).sum(),  # must be 0
             "falsified_but_int_safe": ((s.status == "falsified") & ~s.unsafe).sum(),
         }), include_groups=False))
     return pd.concat(out).reset_index()
@@ -81,7 +124,9 @@ def proxy() -> None:
 def main() -> None:
     enum = pd.read_csv(RESULTS_DIR / "enum.csv")
     runs = pd.read_json(RESULTS_DIR / "runs.jsonl", lines=True)
-    for name, table in [("outcomes", outcomes(runs, enum)), ("losses", losses(runs, enum)), ("times", times(runs))]:
+    tables = [("outcomes", outcomes(runs, enum)), ("p1_scan", p1_scan(runs, enum)),
+              ("losses", losses(runs, enum)), ("times", times(runs))]
+    for name, table in tables:
         print(f"\n== {name}\n{table.to_string(index=False, float_format='%.4g')}")
         table.to_csv(RESULTS_DIR / f"{name}.csv", index=False)
     print("\n== proxy (Q4)")
