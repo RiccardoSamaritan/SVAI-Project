@@ -57,8 +57,10 @@ def run_box(net: str, prop: str, lo: np.ndarray, hi: np.ndarray, name: str, time
     t = time.perf_counter()
     try:
         # cwd=WORK: abcrown writes its caches in the working directory.
-        p = subprocess.run(cmd, cwd=WORK, capture_output=True, text=True, timeout=3 * timeout + 120)
-        log.write_text(p.stdout + p.stderr)
+        # utf-8: abcrown's tqdm bars print '█', which the Windows default (cp1252) cannot decode.
+        p = subprocess.run(cmd, cwd=WORK, capture_output=True, encoding="utf-8", errors="replace",
+                           timeout=3 * timeout + 120)
+        log.write_text(p.stdout + p.stderr, encoding="utf-8")
     except subprocess.TimeoutExpired:
         return {"status": "timeout", "time": time.perf_counter() - t, "x": None}
     elapsed = time.perf_counter() - t
