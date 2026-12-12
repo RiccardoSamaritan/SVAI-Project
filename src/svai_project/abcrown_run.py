@@ -31,7 +31,7 @@ UNSAFE = {
 
 def unsafe(prop: str, tau: float | None = None) -> str:
     if prop == "P1":
-        return f"(assert (or (>= Y_0 {float(tau)!r}) (<= Y_0 {-float(tau)!r})))"
+        return f"(assert (or (and (>= Y_0 {float(tau)!r})) (and (<= Y_0 {-float(tau)!r}))))"  # abcrown: or of ands
     return UNSAFE[prop]
 
 
@@ -55,8 +55,10 @@ def run_box(net: str, prop: str, lo: np.ndarray, hi: np.ndarray, name: str, time
             tau: float | None = None) -> dict:
     WORK.mkdir(parents=True, exist_ok=True)
     stem = WORK / f"{net}_{prop}_{name}"
-    vnnlib = write_vnnlib(stem.with_suffix(".vnnlib"), prop, lo, hi, tau)
-    result, cex, log = stem.with_suffix(".out"), stem.with_suffix(".cex"), stem.with_suffix(".log")
+    # not with_suffix: names like c8182_t0.3 contain a dot, which with_suffix would take as the suffix
+    path = lambda ext: stem.parent / (stem.name + ext)
+    vnnlib = write_vnnlib(path(".vnnlib"), prop, lo, hi, tau)
+    result, cex, log = path(".out"), path(".cex"), path(".log")
     result.unlink(missing_ok=True), cex.unlink(missing_ok=True)
     cmd = [sys.executable, str(ABCROWN), "--config", str(CONFIG),
            "--onnx_path", str(onnx_path(net, KIND[prop])), "--vnnlib_path", str(vnnlib),

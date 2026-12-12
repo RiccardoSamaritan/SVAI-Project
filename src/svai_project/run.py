@@ -236,7 +236,7 @@ def main() -> None:
                     print(f"{net} cell {cell.id:>6} {r['method']:<12}{r['encoding']:<9}"
                           f" P2 {r.get('p2_status', ''):<10} P3 {r.get('p3_status', ''):<10}"
                           f" P1 {' '.join(r[c][0] for c in r if c.startswith('p1_t') and c.endswith('_status'))}"
-                          f" {r.get('p2_time', np.nan) + r.get('p3_time', np.nan):7.2f}s", flush=True)
+                          f" {sum(v for c, v in r.items() if c in ('p2_time', 'p3_time') or (c.startswith('p1_t') and c.endswith('_time'))):7.2f}s", flush=True)
 
 
 if __name__ == "__main__":
