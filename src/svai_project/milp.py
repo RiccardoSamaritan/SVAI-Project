@@ -98,7 +98,6 @@ def solve(f: nn.Module, kind: str, C, lo, hi, integer: bool = False, time_limit:
     }
 
 
-def query(f, name: str, cell, integer=False, time_limit=60.0) -> dict:
+def query(f, name: str, lo, hi, integer=False, time_limit=60.0) -> dict:
     kind, C = QUERIES[name]
-    prop = "P3" if kind == "gM" else "P2"
-    return solve(f, kind, C, *cell.box(prop), integer=integer, time_limit=time_limit)
+    return solve(f, kind, C, lo, hi, integer=integer, time_limit=time_limit)

@@ -25,11 +25,14 @@ CPU config with input split: [configs/abcrown_cpu.yaml](configs/abcrown_cpu.yaml
 ```bash
 uv run python -m svai_project.train      # fS, fB -> models/*.pt
 uv run python -m svai_project.compose    # h, d, gM -> models/*.onnx
-uv run python -m svai_project.cells      # exhaustive enumeration -> results/enum.csv (~2 min)
-uv run python -m svai_project.run --pilot --methods lirpa   # 10 cells, IBP/CROWN/alpha-CROWN
-uv run python -m svai_project.run --methods lirpa,milp,abcrown   # all cells -> results/runs.jsonl
+uv run python -m svai_project.cells      # enumeration of all candidate cells + sample -> results/ (~3 min)
+uv run python -m svai_project.run --pilot                        # one sampled cell per stratum
+uv run python -m svai_project.run --methods lirpa,milp,abcrown   # the whole sample -> results/runs.jsonl
 uv run python -m svai_project.analysis   # tables -> results/*.csv
 ```
 
-Cells: 10 age bands x 10 priors_count bands; the other features range over their observed
-domain. P3 uses priors_count <= 37 so that priors + 1 stays in the observed range.
+Cells: 10 age bands x 10 priors_count bands, with sex, c_charge_degree and the three juv_* counts
+fixed inside each cell (492,800 candidates); for P3 race is fixed too, one box per race, and
+priors_count <= 37 so that priors + 1 stays in the observed range. The width scan
+(`python -m svai_project.scan`) showed why: with those features free no method certifies anything.
+100 cells are sampled with a fixed rule, stratified on the enumeration outcome (see `cells.py`).

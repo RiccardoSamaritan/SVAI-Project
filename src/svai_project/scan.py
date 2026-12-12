@@ -7,7 +7,9 @@ Cells (rule fixed before the scan, from results/enum.csv):
 Level "cell" is the whole cell, discrete features free (the pilot). The next levels fix the
 discrete features at their most common value in the data (Male, felony, no juvenile counts),
 then halve the age and priors_count bands, anchored at the lower corner, down to one value each.
-Each (level, net, property) records the integer truth (enumeration), the continuous truth (MILP,
+P3 fixes race in each box (one box per race), as in cells.py: a continuous race in [0, 1]
+is not a profile. (Runs before this change relaxed race in P3: their P3 rows are pessimistic.)
+Each (level, net, property, race) records the integer truth (enumeration), the continuous truth (MILP,
 when it closes), unstable ReLUs, CROWN, alpha-CROWN and alpha,beta-CROWN.
 
 Run `uv run python -m svai_project.scan` (about an hour); writes results/scan.csv.
@@ -31,9 +33,9 @@ MILP_TIME = 20.0
 ABCROWN_TIME = 15.0
 
 
-def levels(cell, prop):
+def levels(cell, prop, race=None):
     """(name, lo, hi) from the whole cell down to a single age and priors value."""
-    lo, hi = cell.box(prop)
+    lo, hi = cell.box(prop, race)
     yield "cell", lo, hi
     names = FEATURES if prop == "P3" else [FEATURES[i] for i in NON_SENSITIVE]
     lo, hi = lo.copy(), hi.copy()
@@ -84,15 +86,15 @@ def main() -> None:
     for net in NETS:
         f, nets = load(net), composed(net)
         for cid in SCAN_CELLS:
-            for prop in ("P2", "P3"):
-                for level, lo, hi in levels(CELLS[cid], prop):
+            for prop, race in (("P2", None), ("P3", 0), ("P3", 1)):
+                for level, lo, hi in levels(CELLS[cid], prop, race):
                     status = lambda ok: "verified" if ok else "unknown"
                     crown, t_crown = lirpa_status(f, prop, lo, hi, "CROWN")
                     alpha, t_alpha = lirpa_status(f, prop, lo, hi, "alpha-CROWN")
                     m, t_milp = milp_status(f, prop, lo, hi)
-                    ab = abcrown_run.run_box(net, prop, lo, hi, f"scan_c{cid}_{level}", ABCROWN_TIME)
+                    ab = abcrown_run.run_box(net, prop, lo, hi, f"scan_c{cid}_{level}" + ("" if race is None else f"_r{race}"), ABCROWN_TIME)
                     rows.append({
-                        "net": net, "cell": cid, "prop": prop, "level": level,
+                        "net": net, "cell": cid, "prop": prop, "race": race, "level": level,
                         "n_int": int(np.prod(hi - lo + 1)), "int_viol": truth(nets, prop, lo, hi),
                         "milp_cont": m, "milp_time": t_milp,
                         "unstable": bounds.unstable(f, KIND[prop], lo, hi),
@@ -100,10 +102,11 @@ def main() -> None:
                         "alpha": status(alpha), "alpha_time": t_alpha,
                         "abcrown": {"unsat": "verified", "sat": "falsified"}.get(ab["status"], "unknown"),
                         "abcrown_time": ab["time"],
+                        "abcrown_raw": ab["status"],  # keeps "error" apart from a timeout
                     })
                     pd.DataFrame(rows).to_csv(RESULTS_DIR / "scan.csv", index=False)
                     r = rows[-1]
-                    print(f"{net} c{cid} {prop} {level:<6} viol {r['int_viol']:>7}/{r['n_int']:<8} "
+                    print(f"{net} c{cid} {prop} r{race} {level:<6} viol {r['int_viol']:>7}/{r['n_int']:<8} "
                           f"milp {m:<9} unstable {r['unstable']:>3}  crown {r['crown']:<8} "
                           f"alpha {r['alpha']:<8} abcrown {r['abcrown']:<9} ({ab['time']:.0f}s)", flush=True)
 

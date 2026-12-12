@@ -4,13 +4,14 @@
   losses    (Q3)      bound loss of each method: total = integer min - method lower bound,
                       split by the MILP (when optimal) into method-vs-continuous and continuous-vs-integer
   times               seconds per cell and property
-  proxy     (Q4)      fS vs fB: violations, FPR and FNR per group on the test set
+  proxy     (Q4)      fS vs fB on the whole domain (all candidate cells): violations, and FPR/FNR
+                      per group on the test set
 
 Run `uv run python -m svai_project.analysis`; the tables are also written to results/*.csv.
 """
 import pandas as pd
 
-from svai_project.cells import RESULTS_DIR
+from svai_project.cells import NETS, RESULTS_DIR
 from svai_project.data import load_split
 from svai_project.models import load
 from svai_project.train import report
@@ -28,6 +29,8 @@ def outcomes(runs: pd.DataFrame, enum: pd.DataFrame) -> pd.DataFrame:
             "unsafe_cells": s.unsafe.sum(),  # integer truth
             "verified": (s.status == "verified").sum(),
             "falsified": (s.status == "falsified").sum(),
+            "borderline": (s.status == "borderline").sum(),
+            "spurious": (s.status == "spurious").sum(),  # the verifier's counterexample is not one
             "unknown": (s.status == "unknown").sum(),
             # Must be 0: a verified cell with an integer violation means an unsound result.
             "verified_but_unsafe": ((s.status == "verified") & s.unsafe).sum(),
@@ -65,11 +68,13 @@ def times(runs: pd.DataFrame) -> pd.DataFrame:
     return t.groupby(["prop", "method", "encoding"]).seconds.describe()[["count", "50%", "mean", "max"]].reset_index()
 
 
-def proxy(enum: pd.DataFrame) -> None:
+def proxy() -> None:
+    cand = pd.read_pickle(RESULTS_DIR / "candidates.pkl")
     split = load_split()
-    for net, g in enum.groupby("net", sort=False):
-        print(f"{net}: P2 violating profiles {g.p2_viol.sum():,} in {(g.p2_viol > 0).sum()} cells, "
-              f"P3 {g.p3_viol.sum():,} in {(g.p3_viol > 0).sum()} cells")
+    for net in NETS:
+        p2, p3 = cand[f"{net}_p2_viol"], cand[f"{net}_p3_viol_r0"] + cand[f"{net}_p3_viol_r1"]
+        print(f"{net}: P2 violating profiles {p2.sum():,} in {(p2 > 0).sum():,} of {len(cand):,} cells, "
+              f"P3 {p3.sum():,} in {(p3 > 0).sum():,} cells")
         report(load(net), split.X_test, split.y_test)
 
 
@@ -80,7 +85,7 @@ def main() -> None:
         print(f"\n== {name}\n{table.to_string(index=False, float_format='%.4g')}")
         table.to_csv(RESULTS_DIR / f"{name}.csv", index=False)
     print("\n== proxy (Q4)")
-    proxy(enum)
+    proxy()
 
 
 if __name__ == "__main__":
