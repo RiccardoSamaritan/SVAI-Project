@@ -17,14 +17,20 @@ from svai_project.compose import build, copies
 METHODS = ["IBP", "CROWN", "alpha-CROWN"]
 
 
-def output_bounds(module: nn.Module, lo: np.ndarray, hi: np.ndarray, method: str):
-    """Lower and upper bound of every output over the box [lo, hi], and the time spent."""
+def output_bounds(module: nn.Module, lo: np.ndarray, hi: np.ndarray, method: str, cache: dict | None = None):
+    """Lower and upper bound of every output over the box [lo, hi], and the time spent.
+    `cache` (owned by the caller, who keeps `module` alive) reuses the BoundedModule across boxes."""
     x_L = torch.tensor(lo, dtype=torch.float32)[None]
     x_U = torch.tensor(hi, dtype=torch.float32)[None]
     x = (x_L + x_U) / 2
-    n = module(x).shape[1]
-    bm = BoundedModule(module, torch.zeros_like(x), verbose=0)
-    bm.set_bound_opts({"optimize_bound_args": {"iteration": 20}, "verbosity": 0})
+    if cache is not None and id(module) in cache:
+        bm, n = cache[id(module)]
+    else:
+        n = module(x).shape[1]
+        bm = BoundedModule(module, torch.zeros_like(x), verbose=0)
+        bm.set_bound_opts({"optimize_bound_args": {"iteration": 20}, "verbosity": 0})
+        if cache is not None:
+            cache[id(module)] = bm, n
     # Upper bounds as -lower(-y): one call, and alpha-CROWN optimizes every side.
     C = torch.cat([torch.eye(n), -torch.eye(n)])[None]
     t = time.perf_counter()

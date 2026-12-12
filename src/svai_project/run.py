@@ -8,7 +8,9 @@ method's P3 outcome combines the two. Rows already in the file are skipped, so a
 resumes where it stopped.
 
 Methods: lirpa (IBP, CROWN, alpha-CROWN on the whole cell), milp, milp-int, abcrown (P2, P3),
-abcrown-p1 (P1 at every tau in --taus). P1 for lirpa and MILP comes from their d bounds, in analysis.py.
+abcrown-p1 (P1 at every tau in --taus), split (split.py: the cell is partitioned until each piece
+is certified by CROWN or has <= --split-unstable unstable ReLUs and is closed by the MILP; P1 at
+every tau, P2, P3). P1 for lirpa and MILP comes from their d bounds, in analysis.py.
 
 Status: verified / falsified (a counterexample that cex.check confirms in float64 and onnxruntime)
 / borderline (|margin| below cex.TOL) / spurious (the verifier's counterexample does not violate
@@ -21,7 +23,7 @@ import math
 import numpy as np
 import pandas as pd
 
-from svai_project import abcrown_run, bounds, cex, milp
+from svai_project import abcrown_run, bounds, cex, milp, split
 from svai_project.cells import NETS, RESULTS_DIR, TAUS, candidate, load_sample
 from svai_project.models import load
 
@@ -160,15 +162,37 @@ def abcrown_p1_row(net, cell, timeout, taus):
     return row
 
 
+def split_row(f, cell, method, taus, kw):
+    """Splitting with recomposition (split.py) for P1 at every tau, P2 and P3."""
+    row = {"method": f"split-{method}", "encoding": "shared"}
+    jobs = [(p1_col(t), "P1", t) for t in taus] + [("p2", "P2", None), ("p3", "P3", None)]
+    for p, prop, tau in jobs:
+        r = split.verify(f, prop, cell.boxes(prop), method=method, tau=tau, **kw)
+        row |= {f"{p}_status": r["status"], f"{p}_time": r["time"], f"{p}_boxes": r["boxes"],
+                f"{p}_leaves_bound": r["leaves_bound"], f"{p}_leaves_milp": r["leaves_milp"],
+                f"{p}_leaves_point": r["leaves_point"], f"{p}_max_depth": r["max_depth"],
+                f"{p}_unstable_root": r["unstable_root"], f"{p}_pending": r["pending"]}
+        if r["x"] is not None:
+            row[f"{p}_x"] = " ".join(f"{v:.6g}" for v in r["x"])
+    return row
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pilot", action="store_true", help="only the first sampled cell of each stratum")
     ap.add_argument("--cells", type=lambda s: [int(c) for c in s.split(",")], help="cell ids")
     ap.add_argument("--nets", default=",".join(NETS))
     ap.add_argument("--methods", default="lirpa,milp,abcrown",
-                    help="lirpa, milp, milp-int, abcrown, abcrown-p1")
+                    help="lirpa, milp, milp-int, abcrown, abcrown-p1, split")
     ap.add_argument("--taus", type=lambda s: [float(t) for t in s.split(",")], default=list(TAUS),
-                    help="P1 thresholds (logit units), for abcrown-p1")
+                    help="P1 thresholds (logit units), for abcrown-p1 and split")
+    ap.add_argument("--split-method", default="CROWN", help="bounds on each piece: CROWN or alpha-CROWN")
+    ap.add_argument("--split-unstable", type=int, default=split.MAX_UNSTABLE,
+                    help="close a piece with the MILP when it has at most this many unstable ReLUs")
+    ap.add_argument("--split-boxes", type=int, default=split.MAX_BOXES, help="pieces per (cell, property)")
+    ap.add_argument("--split-time", type=float, default=split.TIME_LIMIT, help="seconds per (cell, property)")
+    ap.add_argument("--milp-time", type=float, default=120.0, help="seconds per MILP query (6 per cell)")
+    ap.add_argument("--abcrown-time", type=float, default=60.0, help="seconds per box (3 per cell)")
     args = ap.parse_args()
 
     if args.cells:
@@ -196,6 +220,11 @@ def main() -> None:
                 jobs.append((["abcrown"], lambda: [abcrown_row(net, cell, args.abcrown_time)]))
             if "abcrown-p1" in methods:
                 jobs.append((["abcrown-P1"], lambda: [abcrown_p1_row(net, cell, args.abcrown_time, args.taus)]))
+            if "split" in methods:
+                kw = {"max_unstable": args.split_unstable, "max_boxes": args.split_boxes,
+                      "time_limit": args.split_time}
+                jobs.append(([f"split-{args.split_method}"],
+                             lambda: [split_row(f, cell, args.split_method, args.taus, kw)]))
             for names, job in jobs:
                 if all((net, str(cell.id), m, e) in done for m in names
                        for e in (["shared", "two-pass"] if m in bounds.METHODS else ["shared"])):

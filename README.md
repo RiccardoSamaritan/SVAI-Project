@@ -28,7 +28,7 @@ uv run python -m svai_project.compose    # h, d, gM -> models/*.onnx
 uv run python -m svai_project.cells      # enumeration of all candidate cells + sample -> results/ (~3 min)
 uv run python -m svai_project.run --pilot                        # one sampled cell per stratum
 uv run python -m svai_project.run --methods lirpa,milp,abcrown   # the whole sample -> results/runs.jsonl
-uv run python -m svai_project.run --methods abcrown-p1           # P1 tau scan with alpha,beta-CROWN
+uv run python -m svai_project.run --methods split,abcrown-p1     # splitting + P1 tau scan (alpha,beta-CROWN)
 uv run python -m svai_project.analysis   # tables -> results/*.csv
 ```
 
@@ -43,3 +43,6 @@ main fairness property: P2, "the decision does not flip", is kept for comparison
 near the boundary on almost every cell of fS and borderline on fB); P3 monotonicity in priors.
 P1 for IBP/CROWN/alpha-CROWN and the MILP comes from their bounds on d (`analysis.p1_scan`).
 
+Splitting (`split.py`, Urban et al.): each cell is partitioned on integer age/priors until every
+piece is certified by CROWN or has at most 20 unstable ReLUs, where the integer MILP closes it;
+the cell is verified iff all pieces are. Counterexamples are integer profiles, never spurious.
