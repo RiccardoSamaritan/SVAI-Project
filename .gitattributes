@@ -1,0 +1,9 @@
+# Store text with LF in the repo, whatever the editor writes on Windows.
+* text=auto
+*.py text eol=lf
+*.md text eol=lf
+*.pt binary
+*.onnx binary
+*.pkl binary
+# The dataset is stored as downloaded (CRLF): do not renormalize it.
+data/*.csv -text

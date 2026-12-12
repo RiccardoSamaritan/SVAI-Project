@@ -7,4 +7,9 @@ vendor/
 out*.txt
 PROPOSAL_REVIEW_NOTES.md
 
-results/
+# outputs are regenerated; sample.csv is kept: the cells were drawn before any run
+results/*
+!results/sample.csv
+
+# IDE
+.idea/
