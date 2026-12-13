@@ -32,6 +32,18 @@ uv run python -m svai_project.run --methods split,abcrown-p1     # splitting + P
 uv run python -m svai_project.analysis   # tables -> results/*.csv
 ```
 
+Second design, cells with the juvenile counts free (only sex and c_charge_degree fixed: 400 cells,
+40 sampled). This is where the complete methods differ (see `pilot_juv.py` and `scan.py`); P2 is
+left out, and every solver call gets the same 60 s:
+
+```bash
+uv run python -m svai_project.cells --juv   # needs candidates.pkl -> sample_juv.csv, enum_juv.csv
+uv run python -m svai_project.run --design juv --props P1,P3 --taus 0.1,0.3,1 \
+    --methods lirpa,milp,abcrown,abcrown-p1,split --milp-time 60 --abcrown-time 60 --split-time 60
+uv run python -m svai_project.analysis --juv   # tables -> results/*_juv.csv
+uv run python -m svai_project.abcrown_times    # internal alpha,beta-CROWN times of both designs
+```
+
 Cells: 10 age bands x 10 priors_count bands, with sex, c_charge_degree and the three juv_* counts
 fixed inside each cell (492,800 candidates); for P3 race is fixed too, one box per race, and
 priors_count <= 37 so that priors + 1 stays in the observed range. The width scan

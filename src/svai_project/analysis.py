@@ -18,7 +18,7 @@ import pandas as pd
 import torch
 
 from svai_project.bounds import METHODS as LIRPA
-from svai_project.cells import NETS, RESULTS_DIR, TAUS
+from svai_project.cells import DESIGNS, JUV_TAUS, NETS, RESULTS_DIR, TAUS
 from svai_project.cex import TOL
 from svai_project.data import RACE_IDX, encode, load_filtered, load_split
 from svai_project.models import load
@@ -108,7 +108,10 @@ def losses(runs: pd.DataFrame, enum: pd.DataFrame) -> pd.DataFrame:
 
 
 def times(runs: pd.DataFrame) -> pd.DataFrame:
-    t = runs.melt(id_vars=["net", "method", "encoding"], value_vars=["p2_time", "p3_time"],
+    """Wall-clock seconds per property. P1: lirpa and MILP once for every tau (from d), abcrown-P1
+    and split once per tau (p1_t{tau}_time)."""
+    cols = [c for c in runs if c.endswith("_time") and c[:2] in ("p1", "p2", "p3")]
+    t = runs.melt(id_vars=["net", "method", "encoding"], value_vars=cols,
                   var_name="prop", value_name="seconds").dropna()
     t["prop"] = t.prop.str[:2].str.upper()
     return t.groupby(["prop", "method", "encoding"]).seconds.describe()[["count", "50%", "mean", "max"]].reset_index()
@@ -159,15 +162,23 @@ def proxy() -> None:
 
 
 def main() -> None:
-    enum = pd.read_csv(RESULTS_DIR / "enum.csv")
-    runs = pd.read_json(RESULTS_DIR / "runs.jsonl", lines=True)
-    tables = [("q1", q1()), ("p1_scan", p1_scan(runs, enum)), ("outcomes", outcomes(runs, enum)),
-              ("losses", losses(runs, enum)), ("times", times(runs))]
+    """`analysis` reads the 2-D run; `analysis --juv` the juv run (tables suffixed _juv, P1 at
+    JUV_TAUS). q1 and proxy do not depend on the cells, so they are printed for the 2-D run only."""
+    import sys
+    design = "juv" if "--juv" in sys.argv else "2d"
+    sfx = DESIGNS[design]
+    enum = pd.read_csv(RESULTS_DIR / f"enum{sfx}.csv")
+    runs = pd.read_json(RESULTS_DIR / f"runs{sfx}.jsonl", lines=True)
+    taus = JUV_TAUS if design == "juv" else TAUS
+    tables = [("q1", q1())] if design == "2d" else []
+    tables += [("p1_scan", p1_scan(runs, enum, taus)), ("outcomes", outcomes(runs, enum)),
+               ("losses", losses(runs, enum)), ("times", times(runs))]
     for name, table in tables:
-        print(f"\n== {name}\n{table.to_string(index=False, float_format='%.4g')}")
-        table.to_csv(RESULTS_DIR / f"{name}.csv", index=False)
-    print("\n== proxy (Q4)")
-    proxy()
+        print(f"\n== {name}{sfx}\n{table.to_string(index=False, float_format='%.4g')}")
+        table.to_csv(RESULTS_DIR / f"{name}{sfx}.csv", index=False)
+    if design == "2d":
+        print("\n== proxy (Q4)")
+        proxy()
 
 
 if __name__ == "__main__":

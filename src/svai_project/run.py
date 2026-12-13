@@ -3,6 +3,12 @@
     uv run python -m svai_project.run --pilot                          # one cell per stratum
     uv run python -m svai_project.run                                  # the whole sample: overnight
 
+The juv design (cells with the juvenile counts free, sample_juv.csv -> runs_juv.jsonl), complete
+methods compared with the same 60 s limit per solver call, P2 left out (see README):
+
+    uv run python -m svai_project.run --design juv --props P1,P3 --taus 0.1,0.3,1 \
+        --methods lirpa,milp,abcrown,abcrown-p1,split --milp-time 60 --abcrown-time 60 --split-time 60
+
 Cells come from results/sample.csv (cells.py). On a sampled cell P3 has one box per race: a
 method's P3 outcome combines the two. Rows already in the file are skipped, so an interrupted run
 resumes where it stopped.
@@ -24,10 +30,11 @@ import numpy as np
 import pandas as pd
 
 from svai_project import abcrown_run, bounds, cex, milp, split
-from svai_project.cells import NETS, RESULTS_DIR, TAUS, candidate, load_sample
+from svai_project.cells import DESIGNS, NETS, RESULTS_DIR, TAUS, candidate, load_sample
 from svai_project.models import load
 
 OUT = RESULTS_DIR / "runs.jsonl"  # JSON lines: rows of different methods have different fields
+PROPS = ("P1", "P2", "P3")
 KEY = ["net", "cell", "method", "encoding"]
 # When boxes disagree, the combined outcome is the first of these that occurs.
 PRECEDENCE = ["falsified", "spurious", "borderline", "unknown"]
@@ -70,29 +77,37 @@ def _st(certified: bool) -> str:
     return "verified" if certified else "unknown"
 
 
-def milp_row(net, f, cell, integer, time_limit):
+def milp_row(net, f, cell, integer, time_limit, props=PROPS):
+    """Exact MILP: the range of d (P1 at every tau), the two ways of a decision flip (P2) and
+    the minimum of gM over each race box (P3). Only the queries of `props` are solved."""
     p2 = cell.box("P2")
-    r = {q: milp.query(f, q, *p2, integer=integer, time_limit=time_limit)
-         for q in ("d_max", "d_min", "p2_A", "p2_B")}
-    boxes = cell.boxes("P3")
-    gs = [milp.query(f, "gM_min", lo, hi, integer=integer, time_limit=time_limit) for lo, hi in boxes]
-    worst = max(range(len(gs)), key=lambda i: _nan_low(gs[i]["t"]))
-    r["gM_min"] = {
-        "t": gs[worst]["t"], "x": gs[worst]["x"],
-        "bound": math.nan if any(math.isnan(g["bound"]) for g in gs) else max(g["bound"] for g in gs),
-        "status": "optimal" if all(g["status"] == "optimal" for g in gs) else "time_limit",
-        "time": sum(g["time"] for g in gs),
-    }
+    names = [q for p, qs in (("P1", ("d_max", "d_min")), ("P2", ("p2_A", "p2_B"))) if p in props for q in qs]
+    r = {q: milp.query(f, q, *p2, integer=integer, time_limit=time_limit) for q in names}
+    if "P3" in props:
+        boxes = cell.boxes("P3")
+        gs = [milp.query(f, "gM_min", lo, hi, integer=integer, time_limit=time_limit) for lo, hi in boxes]
+        worst = max(range(len(gs)), key=lambda i: _nan_low(gs[i]["t"]))
+        r["gM_min"] = {
+            "t": gs[worst]["t"], "x": gs[worst]["x"],
+            "bound": math.nan if any(math.isnan(g["bound"]) for g in gs) else max(g["bound"] for g in gs),
+            "status": "optimal" if all(g["status"] == "optimal" for g in gs) else "time_limit",
+            "time": sum(g["time"] for g in gs),
+        }
     row = {"method": "MILP-int" if integer else "MILP", "encoding": "shared"}
     for q, v in r.items():
         row |= {f"{q}_t": v["t"], f"{q}_bound": v["bound"], f"{q}_status": v["status"], f"{q}_time": v["time"]}
     # Proven range of d and proven lower bound of gM (valid even at the time limit).
-    row |= {"d_lb": -r["d_min"]["bound"], "d_ub": r["d_max"]["bound"], "gM_lb": -r["gM_min"]["bound"]}
-    best = max(("p2_A", "p2_B"), key=lambda q: _nan_low(r[q]["t"]))
-    row |= _decide(net, "P2", p2, r[best], max(r["p2_A"]["bound"], r["p2_B"]["bound"]))
-    row |= _decide(net, "P3", boxes[worst], r["gM_min"], r["gM_min"]["bound"])
-    row["p2_time"] = r["p2_A"]["time"] + r["p2_B"]["time"]
-    row["p3_time"] = r["gM_min"]["time"]
+    if "P1" in props:
+        row |= {"d_lb": -r["d_min"]["bound"], "d_ub": r["d_max"]["bound"],
+                "p1_time": r["d_max"]["time"] + r["d_min"]["time"]}
+    if "P2" in props:
+        best = max(("p2_A", "p2_B"), key=lambda q: _nan_low(r[q]["t"]))
+        row |= _decide(net, "P2", p2, r[best], max(r["p2_A"]["bound"], r["p2_B"]["bound"]))
+        row["p2_time"] = r["p2_A"]["time"] + r["p2_B"]["time"]
+    if "P3" in props:
+        row["gM_lb"] = -r["gM_min"]["bound"]
+        row |= _decide(net, "P3", boxes[worst], r["gM_min"], r["gM_min"]["bound"])
+        row["p3_time"] = r["gM_min"]["time"]
     return row
 
 
@@ -124,9 +139,9 @@ def _verdict(net, prop, box, x, tau=None, p=None):
             | {f"{p}_x": " ".join(f"{v:.6g}" for v in x)})
 
 
-def abcrown_row(net, cell, timeout):
+def abcrown_row(net, cell, timeout, props=PROPS):
     row = {"method": "abcrown", "encoding": "shared"}
-    for prop in ("P2", "P3"):
+    for prop in [q for q in ("P2", "P3") if q in props]:
         p = prop.lower()
         boxes = cell.boxes(prop)
         results = []
@@ -162,10 +177,11 @@ def abcrown_p1_row(net, cell, timeout, taus):
     return row
 
 
-def split_row(f, cell, method, taus, kw):
+def split_row(f, cell, method, taus, kw, props=PROPS):
     """Splitting with recomposition (split.py) for P1 at every tau, P2 and P3."""
     row = {"method": f"split-{method}", "encoding": "shared"}
     jobs = [(p1_col(t), "P1", t) for t in taus] + [("p2", "P2", None), ("p3", "P3", None)]
+    jobs = [j for j in jobs if j[1] in props]
     for p, prop, tau in jobs:
         r = split.verify(f, prop, cell.boxes(prop), method=method, tau=tau, **kw)
         row |= {f"{p}_status": r["status"], f"{p}_time": r["time"], f"{p}_boxes": r["boxes"],
@@ -210,42 +226,49 @@ def main() -> None:
     ap.add_argument("--split-time", type=float, default=split.TIME_LIMIT, help="seconds per (cell, property)")
     ap.add_argument("--milp-time", type=float, default=120.0, help="seconds per MILP query (6 per cell)")
     ap.add_argument("--abcrown-time", type=float, default=60.0, help="seconds per box (3 per cell)")
+    ap.add_argument("--design", default="2d", choices=list(DESIGNS),
+                    help="2d: sample.csv -> runs.jsonl; juv (juvenile counts free): sample_juv.csv -> runs_juv.jsonl")
+    ap.add_argument("--props", type=lambda s: tuple(s.split(",")), default=PROPS,
+                    help="properties for milp, abcrown and split, e.g. P1,P3 (lirpa always computes all)")
     ap.add_argument("--redo", action="store_true",
                     help="first delete the rows of these nets, cells and methods from runs.jsonl, then run them again")
     args = ap.parse_args()
+    global OUT
+    OUT = RESULTS_DIR / f"runs{DESIGNS[args.design]}.jsonl"
 
     if args.cells:
         cells = [candidate(c) for c in args.cells]
     elif args.pilot:
-        s = pd.read_csv(RESULTS_DIR / "sample.csv")
+        s = pd.read_csv(RESULTS_DIR / f"sample{DESIGNS[args.design]}.csv")
         cells = [candidate(c) for c in s.groupby("stratum", sort=False).cell.first()]
     else:
-        cells = load_sample()
+        cells = load_sample(args.design)
     methods = args.methods.split(",")
     if args.redo and OUT.exists():
         redo(args.nets.split(","), {c.id for c in cells}, methods, args.split_method)
     done = set(map(tuple, pd.read_json(OUT, lines=True)[KEY].astype(str).values)) if OUT.exists() else set()
     RESULTS_DIR.mkdir(exist_ok=True)
 
-    for net in args.nets.split(","):
-        f = load(net)
-        for cell in cells:
+    # Cell by cell, both nets for each cell: an interrupted run leaves whole cells, not one net only.
+    models = {net: load(net) for net in args.nets.split(",")}
+    for cell in cells:
+        for net, f in models.items():
             jobs = []
             if "lirpa" in methods:
                 jobs.append((bounds.METHODS, lambda: list(lirpa_rows(f, cell))))
             for integer in (False, True):
                 name = "MILP-int" if integer else "MILP"
                 if name.lower() in methods:
-                    jobs.append(([name], lambda i=integer: [milp_row(net, f, cell, i, args.milp_time)]))
+                    jobs.append(([name], lambda i=integer: [milp_row(net, f, cell, i, args.milp_time, args.props)]))
             if "abcrown" in methods:
-                jobs.append((["abcrown"], lambda: [abcrown_row(net, cell, args.abcrown_time)]))
+                jobs.append((["abcrown"], lambda: [abcrown_row(net, cell, args.abcrown_time, args.props)]))
             if "abcrown-p1" in methods:
                 jobs.append((["abcrown-P1"], lambda: [abcrown_p1_row(net, cell, args.abcrown_time, args.taus)]))
             if "split" in methods:
                 kw = {"max_unstable": args.split_unstable, "max_boxes": args.split_boxes,
                       "time_limit": args.split_time}
                 jobs.append(([f"split-{args.split_method}"],
-                             lambda: [split_row(f, cell, args.split_method, args.taus, kw)]))
+                             lambda: [split_row(f, cell, args.split_method, args.taus, kw, args.props)]))
             for names, job in jobs:
                 if all((net, str(cell.id), m, e) in done for m in names
                        for e in (["shared", "two-pass"] if m in bounds.METHODS else ["shared"])):

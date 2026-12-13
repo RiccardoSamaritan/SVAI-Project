@@ -17,6 +17,8 @@ balanced on purpose; how much of the domain is fair comes from the full enumerat
 
 Run `uv run python -m svai_project.cells`: writes results/candidates.pkl (all candidates),
 results/sample.csv (the cells to verify) and results/enum.csv (their truth, one row per net).
+Then `uv run python -m svai_project.cells --juv` builds the juv design (juvenile counts free) from
+candidates.pkl: results/sample_juv.csv and results/enum_juv.csv.
 """
 from dataclasses import dataclass
 
@@ -67,13 +69,14 @@ class Cell:
     id: int
     age: tuple[int, int]
     priors: tuple[int, int]
-    fixed: tuple[int, ...] | None = None  # values of DISCRETE; None = free over the whole range
+    # values of DISCRETE; None = every discrete feature free; a None entry = that feature free
+    fixed: tuple[int | None, ...] | None = None
 
     def box(self, prop: str, race: int | None = None) -> tuple[np.ndarray, np.ndarray]:
         """Inclusive integer bounds of the composed network's input: h/d for P2 (7), gM for P3 (8)."""
         dom = dict(DOMAIN, age=self.age, priors_count=self.priors)
         if self.fixed is not None:
-            dom.update({n: (v, v) for n, v in zip(DISCRETE, self.fixed)})
+            dom.update({n: (v, v) for n, v in zip(DISCRETE, self.fixed) if v is not None})
         if prop == "P3":
             dom["priors_count"] = (self.priors[0], min(self.priors[1], P3_PRIORS_MAX))
             if race is not None:
@@ -101,9 +104,73 @@ PILOT = [CELLS[(N_BANDS + 1) * i] for i in range(N_BANDS)]  # the diagonal: ever
 
 
 def candidate(cid: int) -> Cell:
+    if int(cid) >= JUV_BASE:
+        return juv_candidate(cid)
     band, k = divmod(int(cid), N_DISC)
     fixed = np.array(np.unravel_index(k, DISC_SIZES)) + DISC_LO
     return Cell(int(cid), *BANDS[band], fixed=tuple(int(v) for v in fixed))
+
+
+# Cells with the juvenile counts free ("juv" design): sex and c_charge_degree fixed, the three
+# juv_* counts over their whole range. 100 bands x 4 = 400 cells. Ids start at JUV_BASE so they
+# never collide with the 2-D candidates (0 .. 492,799). The pilot (pilot_juv.py) and the width
+# scan (scan.py) show these are the cells where the complete methods differ.
+JUV_BASE = 1_000_000
+BINARY = ["sex", "c_charge_degree"]
+N_JUV = 4  # sex x c_charge_degree
+JUV_SAMPLE_SEED = 0
+# Sampling rule for the juv design, fixed before any run (strata drawn in this order).
+# p3_viol: P3 violated by fS or fB; p1_mid: fS max|d| between the smallest and largest tau of
+# JUV_TAUS, where P1 is neither trivially true nor trivially false; other: the rest.
+JUV_TAUS = (0.1, 0.3, 1.0)
+JUV_QUOTAS = {"p3_viol": 15, "p1_mid": 15, "other": 10}
+
+
+def juv_candidate(cid: int) -> Cell:
+    band, k = divmod(int(cid) - JUV_BASE, N_JUV)
+    sex, charge = divmod(k, 2)
+    fixed = tuple(sex if n == "sex" else charge if n == "c_charge_degree" else None for n in DISCRETE)
+    return Cell(int(cid), *BANDS[band], fixed=fixed)
+
+
+def juv_truth(cand: pd.DataFrame) -> pd.DataFrame:
+    """Integer truth of the 400 juv cells, from the 2-D candidates: every column of candidates.pkl
+    is a count (sum), a minimum or a maximum, so a juv cell is the union of its 2-D candidates."""
+    c = cand.reset_index()
+    band, k = np.divmod(c.cell.to_numpy(), N_DISC)
+    fixed = np.array(np.unravel_index(k, DISC_SIZES)).T + DISC_LO
+    sex, charge = fixed[:, DISCRETE.index("sex")], fixed[:, DISCRETE.index("c_charge_degree")]
+    c["cell"] = JUV_BASE + band * N_JUV + sex * 2 + charge
+    agg = {}
+    for col in cand.columns:
+        stat = col.split("_", 1)[1]
+        agg[col] = ("sum" if stat.startswith(("p2_n", "p2_viol", "p3_n", "p3_viol"))
+                    else "max" if stat in ("p2_margin", "d_max") else "min")
+    return c.groupby("cell").agg(agg)
+
+
+def juv_sample(jcand: pd.DataFrame) -> pd.DataFrame:
+    """Draw the juv cells to verify: one stratum at a time, in JUV_QUOTAS order, uniformly within it."""
+    rng = np.random.default_rng(JUV_SAMPLE_SEED)
+    p3_viol = sum(jcand[f"{n}_p3_viol_r{r}"] for n in NETS for r in (0, 1)) > 0
+    absd = np.maximum(jcand.fS_d_max.abs(), jcand.fS_d_min.abs())
+    p1_mid = ~p3_viol & (absd > min(JUV_TAUS)) & (absd <= max(JUV_TAUS))
+    pools = {"p3_viol": p3_viol, "p1_mid": p1_mid, "other": ~p3_viol & ~p1_mid}
+    taken, rows = set(), []
+    for stratum, n in JUV_QUOTAS.items():
+        ids = [c for c in jcand.index[np.asarray(pools[stratum])] if c not in taken]
+        if len(ids) < n:
+            print(f"warning: stratum {stratum} has only {len(ids)} cells")
+        pick = rng.choice(ids, size=min(n, len(ids)), replace=False)
+        taken.update(pick)
+        rows += [{"cell": int(c), "stratum": stratum, "pool": len(ids)} for c in sorted(pick)]
+    # Interleave the strata (one cell of each in turn): run.py goes through the file in order, so
+    # a run stopped early still covers every stratum.
+    df = pd.DataFrame(rows)
+    df["turn"] = df.groupby("stratum", sort=False).cumcount()
+    order = {s: i for i, s in enumerate(JUV_QUOTAS)}
+    return (df.assign(o=df.stratum.map(order)).sort_values(["turn", "o"])
+            .drop(columns=["turn", "o"]).reset_index(drop=True))
 
 
 def grid(lo: np.ndarray, hi: np.ndarray) -> np.ndarray:
@@ -216,8 +283,11 @@ def sample(cand: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def load_sample() -> list[Cell]:
-    return [candidate(c) for c in pd.read_csv(RESULTS_DIR / "sample.csv").cell]
+DESIGNS = {"2d": "", "juv": "_juv"}  # file suffix of each design: sample{s}.csv, enum{s}.csv, runs{s}.jsonl
+
+
+def load_sample(design: str = "2d") -> list[Cell]:
+    return [candidate(c) for c in pd.read_csv(RESULTS_DIR / f"sample{DESIGNS[design]}.csv").cell]
 
 
 def truth(cand: pd.DataFrame, ids) -> pd.DataFrame:
@@ -234,7 +304,23 @@ def truth(cand: pd.DataFrame, ids) -> pd.DataFrame:
     return pd.concat(rows, ignore_index=True)
 
 
+def main_juv() -> None:
+    """The juv design: truth of the 400 cells from candidates.pkl, and the sample to verify."""
+    path = RESULTS_DIR / "candidates.pkl"
+    if not path.exists():
+        raise SystemExit("results/candidates.pkl is missing: run `python -m svai_project.cells` first")
+    jcand = juv_truth(pd.read_pickle(path))
+    s = juv_sample(jcand)
+    s.to_csv(RESULTS_DIR / "sample_juv.csv", index=False)
+    truth(jcand, s.cell).to_csv(RESULTS_DIR / "enum_juv.csv", index=False)
+    print(s.groupby("stratum", sort=False).agg(cells=("cell", "size"), pool=("pool", "first")).to_string())
+    print(f"wrote sample_juv.csv and enum_juv.csv in {RESULTS_DIR}")
+
+
 def main() -> None:
+    import sys
+    if "--juv" in sys.argv:
+        return main_juv()
     RESULTS_DIR.mkdir(exist_ok=True)
     cand = enumerate_all()
     cand.to_pickle(RESULTS_DIR / "candidates.pkl")
