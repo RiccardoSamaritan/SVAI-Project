@@ -28,3 +28,34 @@ Early stop at 10th iter due to 10 iterations no improvement!
 fS c60 P3 r1 2x1    viol       0/2        milp verified  unstable   0  crown verified alpha verified abcrown verified  (10s)
 Early stop at 10th iter due to 10 iterations no improvement!
 fS c60 P3 r1 1x1    viol       0/1        milp verified  unstable   0  crown verified alpha verified abcrown verified  (10s)
+fS c6 P2 rNone cell   viol       0/137984   milp verified  unstable  58  crown unknown  alpha unknown  abcrown verified  (19s)
+Early stop at 10th iter due to 10 iterations no improvement!
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P2 rNone 7x4    viol       0/28       milp verified  unstable   1  crown verified alpha verified abcrown verified  (11s)
+Early stop at 14th iter due to 10 iterations no improvement!
+Early stop at 14th iter due to 10 iterations no improvement!
+fS c6 P2 rNone 4x2    viol       0/8        milp verified  unstable   1  crown verified alpha verified abcrown verified  (10s)
+Early stop at 10th iter due to 10 iterations no improvement!
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P2 rNone 2x1    viol       0/2        milp verified  unstable   0  crown verified alpha verified abcrown verified  (9s)
+Early stop at 10th iter due to 10 iterations no improvement!
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P2 rNone 1x1    viol       0/1        milp verified  unstable   0  crown verified alpha verified abcrown verified  (9s)
+fS c6 P3 r0 cell   viol       0/137984   milp verified  unstable  60  crown unknown  alpha unknown  abcrown unknown   (24s)
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P3 r0 7x4    viol       0/28       milp verified  unstable   3  crown verified alpha verified abcrown verified  (8s)
+Early stop at 14th iter due to 10 iterations no improvement!
+fS c6 P3 r0 4x2    viol       0/8        milp verified  unstable   1  crown verified alpha verified abcrown verified  (8s)
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P3 r0 2x1    viol       0/2        milp verified  unstable   0  crown verified alpha verified abcrown verified  (8s)
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P3 r0 1x1    viol       0/1        milp verified  unstable   0  crown verified alpha verified abcrown verified  (9s)
+fS c6 P3 r1 cell   viol       0/137984   milp verified  unstable  55  crown unknown  alpha unknown  abcrown unknown   (23s)
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P3 r1 7x4    viol       0/28       milp verified  unstable   0  crown verified alpha verified abcrown verified  (9s)
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P3 r1 4x2    viol       0/8        milp verified  unstable   0  crown verified alpha verified abcrown verified  (8s)
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P3 r1 2x1    viol       0/2        milp verified  unstable   0  crown verified alpha verified abcrown verified  (12s)
+Early stop at 10th iter due to 10 iterations no improvement!
+fS c6 P3 r1 1x1    viol       0/1        milp verified  unstable   0  crown verified alpha verified abcrown verified  (12s)
