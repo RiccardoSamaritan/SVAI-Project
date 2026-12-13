@@ -177,6 +177,23 @@ def split_row(f, cell, method, taus, kw):
     return row
 
 
+def row_methods(method: str, split_method: str = "CROWN") -> list[str]:
+    """The `method` values a --methods entry writes in runs.jsonl."""
+    return {"lirpa": bounds.METHODS, "milp": ["MILP"], "milp-int": ["MILP-int"], "abcrown": ["abcrown"],
+            "abcrown-p1": ["abcrown-P1"], "split": [f"split-{split_method}"]}[method]
+
+
+def redo(nets: list[str], cells: set[int], methods: list[str], split_method: str) -> None:
+    """Delete from runs.jsonl the rows of these nets, cells and methods, so that they run again.
+    The file is rewritten line by line: rows of other (net, cell, method) are kept unchanged."""
+    names = {m for x in methods for m in row_methods(x, split_method)}
+    lines = OUT.read_text().splitlines(keepends=True)
+    keep = [l for l in lines if not ((r := json.loads(l))["net"] in nets and r["cell"] in cells
+                                       and r["method"] in names)]
+    OUT.write_text("".join(keep))
+    print(f"--redo: deleted {len(lines) - len(keep)} rows from {OUT.name}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--pilot", action="store_true", help="only the first sampled cell of each stratum")
@@ -193,6 +210,8 @@ def main() -> None:
     ap.add_argument("--split-time", type=float, default=split.TIME_LIMIT, help="seconds per (cell, property)")
     ap.add_argument("--milp-time", type=float, default=120.0, help="seconds per MILP query (6 per cell)")
     ap.add_argument("--abcrown-time", type=float, default=60.0, help="seconds per box (3 per cell)")
+    ap.add_argument("--redo", action="store_true",
+                    help="first delete the rows of these nets, cells and methods from runs.jsonl, then run them again")
     args = ap.parse_args()
 
     if args.cells:
@@ -203,6 +222,8 @@ def main() -> None:
     else:
         cells = load_sample()
     methods = args.methods.split(",")
+    if args.redo and OUT.exists():
+        redo(args.nets.split(","), {c.id for c in cells}, methods, args.split_method)
     done = set(map(tuple, pd.read_json(OUT, lines=True)[KEY].astype(str).values)) if OUT.exists() else set()
     RESULTS_DIR.mkdir(exist_ok=True)
 
