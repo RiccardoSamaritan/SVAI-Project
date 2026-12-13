@@ -1,0 +1,1111 @@
+Configurations:
+
+general:
+  device: cpu
+  seed: 100
+  conv_mode: patches
+  deterministic: false
+  double_fp: false
+  loss_reduction_func: sum
+  sparse_alpha: true
+  sparse_interm: true
+  save_adv_example: true
+  verify_onnxruntime_output: false
+  onnx_adv_example: false
+  show_adv_example: false
+  precompile_jit: false
+  reset_seed_after_precompile: false
+  prepare_only: false
+  complete_verifier: bab
+  csv_name: null
+  results_file: 'C:\Users\aless\PycharmProjects\SVAI-Project\results\abcrown\fB_P2_c458787.out'
+  root_path: ''
+  graph_optimizer: 'Customized("custom_graph_optimizer", "default_optimizer")'
+  buffer_has_batchdim: false
+  save_output: false
+  output_file: out.pkl
+  return_optimized_model: false
+  store_all_specs_on_cpu: false
+  adhoc_tuning: null
+model:
+  name: null
+  path: null
+  onnx_path: 'C:\Users\aless\PycharmProjects\SVAI-Project\models\fB_h.onnx'
+  cache_onnx_conversion: false
+  debug_onnx: false
+  onnx_quirks: null
+  input_shape: null
+  onnx_loader: default_onnx_and_vnnlib_loader
+  onnx_optimization_flags: []
+  onnx_vnnlib_joint_optimization_flags: none
+  check_optimized: false
+  use_ort_optimized_model: false
+  flatten_final_output: false
+  optimize_graph: null
+  with_jacobian: false
+  bound_opts: null
+data:
+  start: 0
+  end: 10000
+  select_instance: null
+  num_outputs: 10
+  mean: 0.0
+  std: 1.0
+  pkl_path: null
+  dataset: null
+  data_filter_path: null
+  data_idx_file: null
+specification:
+  type: lp
+  robustness_type: verified-acc
+  norm: .inf
+  epsilon: null
+  epsilon_min: 0.0
+  vnnlib_path: 'C:\Users\aless\PycharmProjects\SVAI-Project\results\abcrown\fB_P2_c458787.vnnlib'
+  shrink_eps: null
+  rhs_offset: null
+solver:
+  batch_size: 1024
+  auto_enlarge_batch_size: true
+  batched_crown_auto_enlarge_max_vram_ratio: 0.9
+  min_batch_size_ratio: 0.1
+  early_stop_patience: 10
+  start_save_best: 0.5
+  reproduce_alpha_bounds: false
+  bound_prop_method: alpha-crown
+  init_bound_prop_method: same
+  prune_after_crown: true
+  optimize_disjuncts_separately: false
+  build_batch_size: 1000000
+  skip_with_refined_bound: true
+  forward_before_compute_bounds: false
+  crown:
+    batch_size: 1000000000
+    max_crown_size: 1000000000
+    same_slope: false
+    compare_crown_with_ibp: false
+  alpha-crown:
+    width_penalty: 0.0
+    alpha: true
+    lr_alpha: 0.1
+    iteration: 100
+    share_alphas: false
+    lr_decay: 0.98
+    full_conv_alpha: true
+    max_coeff_mul: .inf
+    matmul_share_alphas: false
+    disable_optimization: []
+    max_time: 1.0
+    alpha_dtype: float16
+    input_split_alpha_iteration: 5
+    input_split_lr_alpha: 0.05
+  sdp-crown:
+    mode: ellipsoid
+    ellipsoids:
+      kind: lipschitz
+      count: 1
+    intermediate_bounds: fixed
+    constraints:
+      sectors: null
+      quadratic_bounds: 0
+      linear_bounds: 0
+    optimizer: adam
+    affine_image_layers: null
+    affine_image_intermediate: true
+    perron_iterations: 0
+    learn_scale: true
+    row_smoothing: 0.02
+    g_form: free
+    relu_upper_line: true
+    iterations:
+      final: 10000
+      intermediate: 2000
+      child: 1000
+    child_max_time: 30.0
+    intermediate_batch_size: 64
+    alpha_rounds: 0
+  invprop:
+    apply_output_constraints_to: []
+    tighten_input_bounds: false
+    best_of_oc_and_no_oc: false
+    directly_optimize: []
+    oc_lr: 0.1
+    share_gammas: false
+  beta-crown:
+    lr_alpha: 0.01
+    lr_beta: 0.05
+    lr_decay: 0.98
+    optimizer: adam
+    iteration: 50
+    beta: true
+    beta_warmup: true
+    enable_opt_interm_bounds: false
+    all_node_split_LP: false
+  forward:
+    refine: false
+    max_dim: 10000
+    reset_threshold: 1.0
+  mip:
+    unstable_neuron_threshold: 0
+    parallel_solvers: null
+    solver_threads: 1
+    refine_neuron_timeout: 15
+    refine_neuron_time_percentage: 0.8
+    early_stop: true
+    adv_warmup: true
+    mip_solver: gurobi
+    skip_unsafe: false
+    topk_filter: 1.0
+    sliding_window: -1
+    extra_constraint: false
+    refine_neuron_timeout_increasement: 0
+    timeout_neuron_percentage: 0.3
+    remaining_timeout_threshold: 1
+    remove_unstable_neurons: false
+    formulation: mip
+    output_cut: false
+bab:
+  max_domains: .inf
+  decision_thresh: 0
+  timeout: 60.0
+  timeout_scale: 1
+  max_iterations: -1
+  override_timeout: null
+  get_upper_bound: false
+  pruning_in_iteration: true
+  pruning_in_iteration_ratio: 0.2
+  sort_targets: false
+  batched_domain_list: true
+  optimized_interm: ''
+  interm_transfer: true
+  recompute_interm: false
+  sort_domain_interval: -1
+  tree_traversal: depth_first
+  hugetensor_allocator: true
+  mixed_precision:
+    enable_tf32_branching_decision: true
+    enable_tf32_clip_decision: true
+    check_mixed_decision_bound_soundness: false
+    enable_bab_bound_mixed_precision: false
+    bab_bound_mixed_precision_dtype: tf32
+    prune_even_under_low_precision: true
+    low_precision_prune_margin_abs: 0.01
+  cut:
+    enabled: false
+    cuts_path: null
+    bab_cut: false
+    lp_cut: false
+    lr: 0.01
+    lr_decay: 1.0
+    iteration: 100
+    bab_iteration: -1
+    early_stop_patience: -1
+    lr_beta: 0.02
+    number_cuts: 50
+    topk_cuts_in_filter: 1000
+    batch_size_primal: 100
+    max_num: 1000000000
+    patches_cut: false
+    cplex_cuts: false
+    cplex_cuts_wait: 0
+    cplex_cuts_revpickup: true
+    cut_reference_bounds: true
+    fix_intermediate_bounds: false
+    manual_cuts: null
+    record_cplex_cut_to: null
+    read_cplex_cut_from: null
+    biccos:
+      enabled: false
+      auto_param: true
+      constraint_strengthening: true
+      drop_ratio: 0.5
+      max_infer_iter: 20
+      max_domain: 10000.0
+      heuristic: neuron_influence_score
+      save_cuts: false
+      multi_tree_branching:
+        enabled: false
+        restore_best_tree: true
+        keep_n_best_domains: 50
+        target_batch_size: 200
+        iterations: 3
+  clip_n_verify:
+    rearrange_constraints: false
+    alpha_crown: false
+    prune: false
+    final_layer: false
+    clip_input_domain:
+      enabled: false
+      clip_type: relaxed
+      clip_neuron_selection_type: ratio
+      clip_neuron_selection_value: -1.0
+      clip_iterations: 1
+      clip_calculate_volume_metrics: false
+    clip_interm_domain:
+      enabled: false
+      with_input: false
+      clip_in_alpha_crown: false
+      topk_objective: 20
+  shared_slope_bab:
+    enabled: false
+    iteration: 1
+    line_search_buckets: 256
+    slope_iteration: 80
+    shared_slope_iteration: -1
+    shared_max_domains: 250000
+  branching:
+    method: sb
+    candidates: 3
+    reduceop: min
+    enable_intermediate_bound_opt: false
+    branching_input_and_activation: false
+    branching_input_and_activation_order: [input, relu]
+    branching_input_iterations: 30
+    branching_relu_iterations: 50
+    save_visited_domains_to: ''
+    decision_sub_batch_size: null
+    nonlinear_split:
+      method: bbps
+      disable: false
+      branching_point_method: uniform
+      num_branches: 2
+      filter: false
+      filter_beta: false
+      filter_clamp: false
+      filter_batch_size: 10000
+      filter_iterations: 25
+      relu_only: false
+      loose_tanh_threshold: null
+      branching_point:
+        db_path: branching_points.pt
+        num_iterations: 1000
+        batch_size: 1000000
+        range_l: -5.0
+        range_u: 5.0
+        log_interval: 100
+        step_size_1d: 0.01
+        step_size: 0.2
+    input_split:
+      split_hint: null
+      enable: true
+      reorder_bab: false
+      input_dim_threshold: 20
+      adv_check: 0
+      split_partitions: 2
+      sb_margin_weight: 1.0
+      sb_sum: false
+      sb_primary_spec: null
+      bf_backup_thresh: -1
+      bf_rhs_offset: 0
+      bf_iters: 1000000000.0
+      bf_batch_size: 100000
+      bf_zero_crossing_score: false
+      touch_zero_score: 0
+      ibp_enhancement: true
+      compare_with_old_bounds: true
+      update_rhs_with_attack: false
+      sb_coeff_thresh: 0.001
+      sort_index: null
+      sort_descending: true
+      show_progress: false
+      presplit_domains: null
+      skip_getting_worst_domain: false
+  branching_decision_precompute:
+    enable: true
+  attack:
+    enabled: false
+    beam_candidates: 8
+    beam_depth: 7
+    max_dive_fix_ratio: 0.8
+    min_local_free_ratio: 0.2
+    mip_start_iteration: 5
+    mip_timeout: 30.0
+    adv_pool_threshold: null
+    refined_mip_attacker: false
+    refined_batch_size: null
+attack:
+  general_attack: true
+  pgd_order: before
+  pgd_steps: 100
+  pgd_restarts: 30
+  pgd_batch_size: 100000000
+  pgd_early_stop: true
+  pgd_lr_decay: 0.99
+  pgd_alpha: auto
+  pgd_alpha_scale: false
+  pgd_loss_mode: null
+  pgd_restart_when_stuck: false
+  enable_mip_attack: false
+  adv_saver: default_adv_saver
+  adv_verifier: default_adv_verifier
+  early_stop_condition: default_early_stop_condition
+  adv_example_finalizer: default_adv_example_finalizer
+  pgd_loss: default_pgd_loss
+  cex_path: 'C:\Users\aless\PycharmProjects\SVAI-Project\results\abcrown\fB_P2_c458787.cex'
+  attack_mode: PGD
+  attack_tolerance: 0.0
+  attack_func: attack_with_general_specs
+  gama_lambda: 10.0
+  gama_decay: 0.9
+  input_split:
+    pgd_steps: 100
+    pgd_restarts: 30
+    pgd_alpha: auto
+  input_split_check_adv:
+    enabled: auto
+    pgd_steps: 5
+    pgd_restarts: 5
+    pgd_alpha: auto
+    max_num_domains: 10
+debug:
+  view_model: false
+  lp_test: null
+  rescale_vnnlib_ptb: null
+  test_optimized_bounds: false
+  test_optimized_bounds_after_n_iterations: 0
+  print_verbose_decisions: false
+  biccos_mip_sanity_check: false
+  sanity_check: 0
+  z_split_enabled: false
+  save_minimal_config: null
+  save_minimal_config_omit_keys: []
+solving:
+  solving_mode: false
+  obj_index: 0
+
+Experiments at Sun Dec 13 00:06:44 2026 on TushyTop
+Internal results will be saved to C:\Users\aless\PycharmProjects\SVAI-Project\results\abcrown\fB_P2_c458787.out.
+
+ %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% idx: 0, vnnlib ID: 0 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+Using onnx C:\Users\aless\PycharmProjects\SVAI-Project\models\fB_h.onnx
+Using vnnlib C:\Users\aless\PycharmProjects\SVAI-Project\results\abcrown\fB_P2_c458787.vnnlib
+7 inputs and 2 outputs in vnnlib
+Loading onnx C:\Users\aless\PycharmProjects\SVAI-Project\models\fB_h.onnx with quirks {}
+Finished onnx model loading in 0.0111 seconds
+Finished vnnlib processing in 0.000596 seconds
+Attack parameters: initialization=uniform, steps=100, restarts=30, alpha=0.625, GAMA=False
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[0.01369295, 0.01369295]])
+Total number of violation:  0
+Processing batch 1/1...
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[1.09709799e-05, 1.09709799e-05]])
+Total number of violation:  0
+Attack finished in 0.2460 seconds.
+PGD attack failed
+verified_status unknown
+verified_success False
+Model: BoundedModule(
+  (/0): BoundInput(name=/0, inputs=[], perturbed=True)
+  (/12): BoundParams(name=/12, inputs=[], perturbed=False)
+  (/13): BoundParams(name=/13, inputs=[], perturbed=False)
+  (/14): BoundParams(name=/14, inputs=[], perturbed=False)
+  (/15): BoundParams(name=/15, inputs=[], perturbed=False)
+  (/16): BoundParams(name=/16, inputs=[], perturbed=False)
+  (/17): BoundParams(name=/17, inputs=[], perturbed=False)
+  (/18): BoundParams(name=/18, inputs=[], perturbed=False)
+  (/19): BoundParams(name=/19, inputs=[], perturbed=False)
+  (/20): BoundParams(name=/20, inputs=[], perturbed=False)
+  (/21): BoundParams(name=/21, inputs=[], perturbed=False)
+  (/22): BoundParams(name=/22, inputs=[], perturbed=False)
+  (/23): BoundParams(name=/23, inputs=[], perturbed=False)
+  (/24): BoundParams(name=/24, inputs=[], perturbed=False)
+  (/25): BoundParams(name=/25, inputs=[], perturbed=False)
+  (/26): BoundParams(name=/26, inputs=[], perturbed=False)
+  (/27): BoundParams(name=/27, inputs=[], perturbed=False)
+  (/28): BoundParams(name=/28, inputs=[], perturbed=False)
+  (/29): BoundParams(name=/29, inputs=[], perturbed=False)
+  (/30): BoundParams(name=/30, inputs=[], perturbed=False)
+  (/31): BoundParams(name=/31, inputs=[], perturbed=False)
+  (/32): BoundLinear(name=/32, inputs=[/0, /12, /13], perturbed=True)
+  (/33): BoundLinear(name=/33, inputs=[/32, /14, /15], perturbed=True)
+  (/input): BoundLinear(name=/input, inputs=[/33, /16, /17], perturbed=True)
+  (/35): BoundRelu(name=/35, inputs=[/input], perturbed=True)
+  (/input-3): BoundLinear(name=/input-3, inputs=[/35, /18, /19], perturbed=True)
+  (/37): BoundRelu(name=/37, inputs=[/input-3], perturbed=True)
+  (/38): BoundLinear(name=/38, inputs=[/37, /20, /21], perturbed=True)
+  (/39): BoundLinear(name=/39, inputs=[/0, /22, /23], perturbed=True)
+  (/40): BoundLinear(name=/40, inputs=[/39, /24, /25], perturbed=True)
+  (/input-7): BoundLinear(name=/input-7, inputs=[/40, /26, /27], perturbed=True)
+  (/42): BoundRelu(name=/42, inputs=[/input-7], perturbed=True)
+  (/input-11): BoundLinear(name=/input-11, inputs=[/42, /28, /29], perturbed=True)
+  (/44): BoundRelu(name=/44, inputs=[/input-11], perturbed=True)
+  (/45): BoundLinear(name=/45, inputs=[/44, /30, /31], perturbed=True)
+  (/46): BoundConcat(name=/46, inputs=[/38, /45], perturbed=True)
+)
+Original output in the first batch: tensor([[-0.01369296, -0.01369296]])
+build batch [1/1]
+layer /35 using sparse-features alpha with shape [0]; unstable size 0; total size 32 ([1, 32])
+layer /35 start_node /input-3 using sparse-spec alpha [2, 7, 1, 0] with unstable size 6 total_size 32 output_shape torch.Size([32])
+layer /35 start_node /46 using full alpha [2, 4, 1, 0] with unstable size None total_size 4 output_shape 4
+layer /37 using sparse-features alpha with shape [6]; unstable size 6; total size 32 ([1, 32])
+layer /37 start_node /46 using full alpha [2, 4, 1, 6] with unstable size None total_size 4 output_shape 4
+layer /42 using sparse-features alpha with shape [0]; unstable size 0; total size 32 ([1, 32])
+layer /42 start_node /input-11 using sparse-spec alpha [2, 7, 1, 0] with unstable size 6 total_size 32 output_shape torch.Size([32])
+layer /42 start_node /46 using full alpha [2, 4, 1, 0] with unstable size None total_size 4 output_shape 4
+layer /44 using sparse-features alpha with shape [6]; unstable size 6; total size 32 ([1, 32])
+layer /44 start_node /46 using full alpha [2, 4, 1, 6] with unstable size None total_size 4 output_shape 4
+Optimizable variables initialized.
+initial CROWN bounds (first 10 items): [-0.061654336750507355, -0.110582634806633, -0.110582634806633, -0.061654336750507355]
+prune_after_crown optimization in use
+  original spec size = torch.Size([1, 4])
+  pruned spec size = torch.Size([1, 4])
+Using alpha-CROWN to initialize bounds.
+Early stop at 23th iter due to 10 iterations no improvement!
+best_l after optimization: -0.26423943042755127
+alpha/beta optimization time: 0.5300028324127197
+initial alpha-crown bounds (first 10 items): [-0.02153708040714264, -0.110582634806633, -0.110582634806633, -0.02153708040714264]
+Global lower bound: -0.110582634806633
+0 / 2 OR specs are verified.
+Verified OR indices (first 10 items): []
+Verified OR lbs (first 10 items): []
+Unverified OR indices (first 10 items): [0, 1]
+Unverified OR lbs (first 10 items): [[-0.02153708040714264, -0.110582634806633], [-0.110582634806633, -0.02153708040714264]]
+###### Verifying property Instance 0 ######
+Batch size: 2
+First 10 spec matrices
+C: tensor([[[-1.,  0.],
+         [ 0.,  1.]],
+
+        [[ 1.,  0.],
+         [ 0., -1.]]])
+RHS: tensor([[-0., 0.],
+        [0., -0.]])
+OR spec sizes: tensor([2, 2], dtype=torch.int32)
+Remaining timeout: 58.95230269432068
+Model prediction is: tensor([-0.01369296, -0.01369296])
+Iteration 1
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[0.00617235, 0.00333764, 0.00333764]])
+Total number of violation:  0
+Current pickout batch: 2
+best_l after optimization: -4.091763973236084
+alpha/beta optimization time: 0.09954237937927246
+Time: adv_check 0.0140    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1035    filtering 0.0000    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.0140    pickout 0.0000    split 0.0010    bounding 0.1035    init 0.0060    concretize 0.0060    filtering 0.0000    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Length of domains: 32
+66 domains visited
+Current (lb-rhs): tensor([[-0.01423087, -0.02301472]])
+Cumulative time: 0.12252688407897949
+
+Iteration 2
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[1.19712204e-04, 1.56287476e-03, 6.56824559e-05, 3.49685550e-03,
+         3.76613811e-04, 3.65755334e-03, 1.89793669e-03, 2.78092921e-06,
+         3.66516411e-03, 1.48180872e-04]])
+Total number of violation:  0
+Current pickout batch: 32
+best_l after optimization: -1.31632399559021
+alpha/beta optimization time: 0.09051394462585449
+Time: adv_check 0.0150    pickout 0.0010    split 0.0000    init 0.0000    concretize 0.0000    bounding 0.0945    filtering 0.0000    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.0290    pickout 0.0010    split 0.0010    bounding 0.1981    init 0.0090    concretize 0.0090    filtering 0.0000    decision 0.0000    add_domain 0.0020    summary 0.0000    
+Length of domains: 48
+130 domains visited
+Current (lb-rhs): tensor([[-0.01369292, -0.00552470]])
+Cumulative time: 0.23403596878051758
+
+Iteration 3
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[2.66041607e-04, 8.96800309e-04, 8.23624432e-04, 1.07604638e-03,
+         5.20657748e-04, 2.23059207e-03, 2.57201493e-04, 2.11026520e-03,
+         8.95187259e-05, 2.75798142e-04]])
+Total number of violation:  0
+Current pickout batch: 48
+best_l after optimization: -1.1998907327651978
+alpha/beta optimization time: 0.10150671005249023
+Time: adv_check 0.0110    pickout 0.0000    split 0.0010    init 0.0010    concretize 0.0010    bounding 0.1045    filtering 0.0000    decision 0.0000    add_domain 0.0000    summary 0.0010    
+Accumulated time: adv_check 0.0400    pickout 0.0010    split 0.0020    bounding 0.3026    init 0.0175    concretize 0.0175    filtering 0.0000    decision 0.0000    add_domain 0.0020    summary 0.0010    
+Length of domains: 48
+226 domains visited
+Current (lb-rhs): tensor([[-0.00552470, -0.00645349]])
+Cumulative time: 0.351543664932251
+
+Iteration 4
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[2.54865736e-04, 5.66642731e-04, 8.48989934e-04, 3.39578837e-05,
+         6.45719469e-04, 3.98550183e-04, 4.55047935e-04, 2.25855038e-04,
+         2.30418518e-04, 5.09217381e-04]])
+Total number of violation:  0
+Current pickout batch: 48
+best_l after optimization: -0.7803612947463989
+alpha/beta optimization time: 0.12452840805053711
+Time: adv_check 0.0170    pickout 0.0010    split 0.0000    init 0.0000    concretize 0.0000    bounding 0.1280    filtering 0.0010    decision 0.0000    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.0570    pickout 0.0020    split 0.0020    bounding 0.4306    init 0.0245    concretize 0.0245    filtering 0.0010    decision 0.0000    add_domain 0.0020    summary 0.0010    
+Length of domains: 80
+322 domains visited
+Current (lb-rhs): tensor([[-0.00377049, -0.00426998]])
+Cumulative time: 0.499589204788208
+
+Iteration 5
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[0.00014102, 0.00088398, 0.00076179, 0.00029381, 0.00034717, 0.00085842,
+         0.00014903, 0.00033204, 0.00022728, 0.00039626]])
+Total number of violation:  0
+Current pickout batch: 80
+best_l after optimization: -0.924351692199707
+alpha/beta optimization time: 0.10570812225341797
+Time: adv_check 0.0160    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1087    filtering 0.0000    decision 0.0010    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.0730    pickout 0.0020    split 0.0030    bounding 0.5393    init 0.0285    concretize 0.0285    filtering 0.0010    decision 0.0010    add_domain 0.0020    summary 0.0010    
+Length of domains: 112
+482 domains visited
+Current (lb-rhs): tensor([[-0.00267873, -0.00304549]])
+Cumulative time: 0.6262993812561035
+
+Iteration 6
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[8.34347680e-04, 5.77064231e-04, 4.10355628e-04, 4.58089635e-04,
+         7.50478357e-05, 5.92172146e-05, 6.37490302e-05, 4.58773226e-04,
+         1.01912767e-04, 4.61500138e-04]])
+Total number of violation:  0
+Current pickout batch: 112
+best_l after optimization: -0.9127228260040283
+alpha/beta optimization time: 0.11751651763916016
+Time: adv_check 0.0140    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1215    filtering 0.0000    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.0870    pickout 0.0020    split 0.0040    bounding 0.6608    init 0.0305    concretize 0.0305    filtering 0.0010    decision 0.0010    add_domain 0.0030    summary 0.0010    
+Length of domains: 144
+706 domains visited
+Current (lb-rhs): tensor([[-0.00206650, -0.00195373]])
+Cumulative time: 0.765817403793335
+
+Iteration 7
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[6.79336488e-04, 1.00728124e-04, 2.18538567e-04, 1.05481595e-04,
+         3.92423943e-04, 2.80929729e-04, 7.65044242e-05, 2.50525773e-04,
+         3.55757773e-04, 2.15252861e-04]])
+Total number of violation:  0
+Current pickout batch: 144
+best_l after optimization: -0.8280028700828552
+alpha/beta optimization time: 0.11450791358947754
+Time: adv_check 0.0165    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1175    filtering 0.0000    decision 0.0010    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.1035    pickout 0.0020    split 0.0050    bounding 0.7783    init 0.0345    concretize 0.0345    filtering 0.0010    decision 0.0020    add_domain 0.0030    summary 0.0010    
+Length of domains: 208
+994 domains visited
+Current (lb-rhs): tensor([[-0.00145424, -0.00140787]])
+Cumulative time: 0.9028353691101074
+
+Iteration 8
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[1.86054036e-04, 1.63497403e-04, 1.42028555e-04, 5.47617674e-05,
+         2.93496996e-05, 1.46441162e-04, 5.23328781e-05, 1.16460025e-04,
+         4.15286049e-04, 8.39494169e-06]])
+Total number of violation:  0
+Current pickout batch: 208
+best_l after optimization: -0.8362075090408325
+alpha/beta optimization time: 0.08350682258605957
+Time: adv_check 0.0140    pickout 0.0000    split 0.0000    init 0.0000    concretize 0.0000    bounding 0.0865    filtering 0.0000    decision 0.0010    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.1175    pickout 0.0020    split 0.0050    bounding 0.8648    init 0.0345    concretize 0.0345    filtering 0.0010    decision 0.0030    add_domain 0.0030    summary 0.0010    
+Length of domains: 304
+1410 domains visited
+Current (lb-rhs): tensor([[-0.00097474, -0.00103537]])
+Cumulative time: 1.0063464641571045
+
+Iteration 9
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[3.32798809e-05, 8.58977437e-05, 7.68546015e-05, 4.77731228e-05,
+         1.01167709e-04, 5.21801412e-05, 1.75286084e-04, 4.10471112e-05,
+         1.01298094e-04, 3.01104039e-04]])
+Total number of violation:  0
+Current pickout batch: 304
+best_l after optimization: -0.8700817823410034
+alpha/beta optimization time: 0.09952330589294434
+Time: adv_check 0.0170    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1025    filtering 0.0010    decision 0.0000    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.1345    pickout 0.0020    split 0.0060    bounding 0.9674    init 0.0345    concretize 0.0345    filtering 0.0020    decision 0.0030    add_domain 0.0030    summary 0.0010    
+Length of domains: 432
+2018 domains visited
+Current (lb-rhs): tensor([[-0.00070179, -0.00072927]])
+Cumulative time: 1.1288607120513916
+
+Iteration 10
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[1.68681145e-05, 5.15952706e-06, 4.67784703e-05, 2.01538205e-06,
+         1.58689916e-04, 6.85118139e-05, 4.00841236e-06, 1.03600323e-04,
+         9.20854509e-05, 4.19653952e-05]])
+Total number of violation:  0
+Current pickout batch: 432
+best_l after optimization: -0.8683727979660034
+alpha/beta optimization time: 0.12104177474975586
+Time: adv_check 0.0180    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1251    filtering 0.0000    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.1525    pickout 0.0020    split 0.0070    bounding 1.0924    init 0.0365    concretize 0.0365    filtering 0.0020    decision 0.0030    add_domain 0.0040    summary 0.0010    
+Length of domains: 608
+2882 domains visited
+Current (lb-rhs): tensor([[-0.00051555, -0.00048951]])
+Cumulative time: 1.2749147415161133
+
+Iteration 11
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[2.85394490e-05, 1.12354755e-05, 4.68157232e-05, 6.01634383e-05,
+         3.84263694e-06, 1.63353980e-05, 2.81371176e-05, 2.19801441e-04,
+         3.12738121e-06, 5.30537218e-05]])
+Total number of violation:  0
+Current pickout batch: 608
+best_l after optimization: -0.8700861930847168
+alpha/beta optimization time: 0.11353850364685059
+Time: adv_check 0.0140    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1165    filtering 0.0000    decision 0.0010    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.1665    pickout 0.0020    split 0.0080    bounding 1.2089    init 0.0385    concretize 0.0385    filtering 0.0020    decision 0.0040    add_domain 0.0040    summary 0.0010    
+Length of domains: 864
+4098 domains visited
+Current (lb-rhs): tensor([[-0.00036249, -0.00035305]])
+Cumulative time: 1.4084272384643555
+
+Iteration 12
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[7.11828470e-05, 1.28492713e-04, 7.66925514e-05, 3.75211239e-05,
+         1.51451677e-05, 1.89170241e-05, 1.15595758e-05, 3.84822488e-05,
+         9.13403928e-05, 1.98818743e-05]])
+Total number of violation:  0
+Current pickout batch: 864
+best_l after optimization: -0.8683662414550781
+alpha/beta optimization time: 0.11815237998962402
+Time: adv_check 0.0130    pickout 0.0000    split 0.0010    init 0.0010    concretize 0.0010    bounding 0.1212    filtering 0.0010    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.1795    pickout 0.0020    split 0.0090    bounding 1.3301    init 0.0415    concretize 0.0425    filtering 0.0030    decision 0.0040    add_domain 0.0050    summary 0.0010    
+Length of domains: 1216
+5826 domains visited
+Current (lb-rhs): tensor([[-0.00025279, -0.00024973]])
+Cumulative time: 1.5465826988220215
+
+Iteration 13
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[3.72529030e-08, 2.71201134e-05, 3.64817679e-05, 1.36420131e-05,
+         5.34355640e-05, 1.65607780e-05, 5.34690917e-05, 3.38461250e-05,
+         1.54431909e-05, 7.33099878e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.732696533203125
+alpha/beta optimization time: 0.12489056587219238
+Time: adv_check 0.0180    pickout 0.0000    split 0.0010    init 0.0010    concretize 0.0010    bounding 0.1289    filtering 0.0010    decision 0.0000    add_domain 0.0000    summary 0.0010    
+Accumulated time: adv_check 0.1975    pickout 0.0020    split 0.0100    bounding 1.4590    init 0.0455    concretize 0.0465    filtering 0.0040    decision 0.0040    add_domain 0.0050    summary 0.0020    
+Length of domains: 1664
+7874 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 1.696476936340332
+
+Iteration 14
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[4.73111868e-06, 8.39103013e-05, 8.75815749e-06, 2.14688480e-05,
+         2.30856240e-05, 7.37048686e-06, 2.04201788e-05, 7.94660300e-05,
+         2.44565308e-05, 1.89784914e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.51458740234375
+alpha/beta optimization time: 0.12952923774719238
+Time: adv_check 0.0180    pickout 0.0000    split 0.0010    init 0.0010    concretize 0.0010    bounding 0.1345    filtering 0.0000    decision 0.0010    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.2155    pickout 0.0020    split 0.0110    bounding 1.5935    init 0.0495    concretize 0.0505    filtering 0.0040    decision 0.0050    add_domain 0.0060    summary 0.0020    
+Length of domains: 2112
+9922 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 1.8520071506500244
+
+Iteration 15
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[4.43644822e-05, 2.96421349e-05, 7.46771693e-05, 3.13259661e-05,
+         6.48871064e-05, 6.84522092e-06, 7.51689076e-05, 1.67284161e-05,
+         8.84011388e-06, 2.67252326e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.3663482666015625
+alpha/beta optimization time: 0.122039794921875
+Time: adv_check 0.0130    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1250    filtering 0.0010    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.2285    pickout 0.0020    split 0.0120    bounding 1.7186    init 0.0505    concretize 0.0515    filtering 0.0050    decision 0.0050    add_domain 0.0070    summary 0.0020    
+Length of domains: 2544
+11970 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 1.9930567741394043
+
+Iteration 16
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[6.27711415e-06, 1.92858279e-05, 1.30198896e-06, 3.36244702e-05,
+         2.08839774e-05, 1.77584589e-05, 1.84718519e-05, 2.01910734e-06,
+         2.87070870e-05, 5.05968928e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.257293701171875
+alpha/beta optimization time: 0.11851143836975098
+Time: adv_check 0.0150    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1235    filtering 0.0010    decision 0.0010    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.2435    pickout 0.0020    split 0.0130    bounding 1.8421    init 0.0515    concretize 0.0525    filtering 0.0060    decision 0.0060    add_domain 0.0070    summary 0.0020    
+Length of domains: 2992
+14018 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 2.1355671882629395
+
+Iteration 17
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[2.10478902e-05, 1.90678984e-05, 8.41990113e-05, 3.02214175e-05,
+         1.74976885e-05, 3.56715173e-05, 8.79168510e-06, 4.52809036e-06,
+         1.22748315e-06, 2.71201134e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.1831817626953125
+alpha/beta optimization time: 0.11753273010253906
+Time: adv_check 0.0140    pickout 0.0010    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1205    filtering 0.0000    decision 0.0011    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.2575    pickout 0.0030    split 0.0140    bounding 1.9626    init 0.0525    concretize 0.0535    filtering 0.0060    decision 0.0071    add_domain 0.0070    summary 0.0020    
+Length of domains: 3488
+16066 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 2.274181604385376
+
+Iteration 18
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[1.30385160e-05, 5.67901880e-05, 3.13278288e-05, 9.22195613e-06,
+         3.55951488e-05, 3.48147005e-05, 3.03722918e-05, 5.15710562e-05,
+         2.48253345e-05, 2.73063779e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.1286468505859375
+alpha/beta optimization time: 0.12651872634887695
+Time: adv_check 0.0120    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1295    filtering 0.0010    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.2695    pickout 0.0030    split 0.0150    bounding 2.0921    init 0.0564    concretize 0.0574    filtering 0.0070    decision 0.0071    add_domain 0.0080    summary 0.0020    
+Length of domains: 3904
+18114 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 2.4186666011810303
+
+Iteration 19
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[5.35696745e-05, 1.54972076e-06, 1.62590295e-05, 4.23379242e-05,
+         8.14534724e-06, 3.25124711e-05, 4.74583358e-05, 2.30148435e-05,
+         5.02914190e-06, 3.36635858e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.091583251953125
+alpha/beta optimization time: 0.1325225830078125
+Time: adv_check 0.0140    pickout 0.0000    split 0.0010    init 0.0010    concretize 0.0010    bounding 0.1365    filtering 0.0010    decision 0.0000    add_domain 0.0010    summary 0.0014    
+Accumulated time: adv_check 0.2835    pickout 0.0030    split 0.0160    bounding 2.2286    init 0.0594    concretize 0.0604    filtering 0.0080    decision 0.0071    add_domain 0.0090    summary 0.0034    
+Length of domains: 4336
+20162 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 2.573586940765381
+
+Iteration 20
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[1.12317502e-05, 2.09175050e-06, 2.62632966e-07, 6.79865479e-07,
+         4.06689942e-05, 1.11963600e-05, 3.48687172e-05, 2.09324062e-05,
+         9.90554690e-06, 3.87802720e-06]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.0643310546875
+alpha/beta optimization time: 0.1446821689605713
+Time: adv_check 0.0190    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1487    filtering 0.0010    decision 0.0010    add_domain 0.0000    summary 0.0010    
+Accumulated time: adv_check 0.3025    pickout 0.0030    split 0.0170    bounding 2.3773    init 0.0594    concretize 0.0604    filtering 0.0090    decision 0.0081    add_domain 0.0090    summary 0.0044    
+Length of domains: 4784
+22210 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 2.745270013809204
+
+Iteration 21
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[2.08616257e-06, 4.50611115e-05, 6.26407564e-06, 1.79111958e-05,
+         2.01016665e-05, 3.81078571e-05, 2.28546560e-06, 5.25154173e-05,
+         3.22218984e-05, 9.45292413e-06]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.0457916259765625
+alpha/beta optimization time: 0.13203907012939453
+Time: adv_check 0.0190    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1360    filtering 0.0000    decision 0.0010    add_domain 0.0000    summary 0.0010    
+Accumulated time: adv_check 0.3215    pickout 0.0030    split 0.0180    bounding 2.5134    init 0.0604    concretize 0.0614    filtering 0.0090    decision 0.0091    add_domain 0.0090    summary 0.0054    
+Length of domains: 5248
+24258 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 2.903324604034424
+
+Iteration 22
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[1.17868185e-05, 1.69835985e-05, 5.64754009e-06, 5.60656190e-06,
+         1.21220946e-05, 1.18575990e-05, 2.41883099e-05, 6.37769699e-06,
+         1.62534416e-05, 2.13477761e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.03216552734375
+alpha/beta optimization time: 0.12349915504455566
+Time: adv_check 0.0150    pickout 0.0000    split 0.0010    init 0.0010    concretize 0.0010    bounding 0.1255    filtering 0.0000    decision 0.0010    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.3365    pickout 0.0030    split 0.0190    bounding 2.6389    init 0.0624    concretize 0.0634    filtering 0.0090    decision 0.0101    add_domain 0.0100    summary 0.0054    
+Length of domains: 5632
+26306 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 3.047847270965576
+
+Iteration 23
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[2.25380063e-05, 9.62745398e-05, 2.58646905e-05, 5.15263528e-05,
+         2.04928219e-05, 9.70810652e-06, 3.09199095e-07, 3.87132168e-05,
+         2.38195062e-05, 1.40331686e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.0229034423828125
+alpha/beta optimization time: 0.12504196166992188
+Time: adv_check 0.0140    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1290    filtering 0.0010    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.3505    pickout 0.0030    split 0.0200    bounding 2.7679    init 0.0654    concretize 0.0674    filtering 0.0100    decision 0.0101    add_domain 0.0110    summary 0.0054    
+Length of domains: 6048
+28354 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 3.194892644882202
+
+Iteration 24
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[1.21239573e-05, 2.55927444e-06, 2.00252980e-05, 5.82206994e-05,
+         5.62705100e-06, 5.62891364e-06, 8.20308924e-06, 5.45196235e-06,
+         3.50177288e-06, 6.60475343e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.016082763671875
+alpha/beta optimization time: 0.11656880378723145
+Time: adv_check 0.0150    pickout 0.0010    split 0.0000    init 0.0000    concretize 0.0000    bounding 0.1206    filtering 0.0010    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.3655    pickout 0.0040    split 0.0200    bounding 2.8885    init 0.0654    concretize 0.0674    filtering 0.0110    decision 0.0101    add_domain 0.0120    summary 0.0054    
+Length of domains: 6448
+30402 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 3.333439826965332
+
+Iteration 25
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[9.95397568e-06, 2.55517662e-05, 1.06990337e-05, 2.02842057e-05,
+         6.29201531e-06, 4.07844782e-05, 6.60121441e-06, 3.90559435e-05,
+         5.21279871e-05, 3.81208956e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.011444091796875
+alpha/beta optimization time: 0.1175239086151123
+Time: adv_check 0.0120    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1205    filtering 0.0010    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.3775    pickout 0.0040    split 0.0210    bounding 3.0090    init 0.0664    concretize 0.0684    filtering 0.0120    decision 0.0101    add_domain 0.0130    summary 0.0054    
+Length of domains: 6944
+32450 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 3.4689621925354004
+
+Iteration 26
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[2.80980021e-05, 6.65299594e-05, 3.29762697e-05, 3.05604190e-05,
+         1.48490071e-05, 2.03400850e-06, 1.63000077e-05, 2.48439610e-05,
+         2.57976353e-05, 2.66358256e-07]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.0080413818359375
+alpha/beta optimization time: 0.12079024314880371
+Time: adv_check 0.0145    pickout 0.0000    split 0.0010    init 0.0010    concretize 0.0010    bounding 0.1248    filtering 0.0000    decision 0.0010    add_domain 0.0000    summary 0.0010    
+Accumulated time: adv_check 0.3920    pickout 0.0040    split 0.0220    bounding 3.1338    init 0.0704    concretize 0.0724    filtering 0.0120    decision 0.0111    add_domain 0.0130    summary 0.0064    
+Length of domains: 7344
+34498 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 3.6122615337371826
+
+Iteration 27
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[4.91030514e-05, 2.97445804e-05, 1.97868794e-05, 7.11847097e-05,
+         6.89178705e-08, 5.72390854e-06, 3.16277146e-06, 4.61768359e-05,
+         4.80376184e-06, 2.29105353e-06]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.0057220458984375
+alpha/beta optimization time: 0.13552069664001465
+Time: adv_check 0.0150    pickout 0.0010    split 0.0010    init 0.0010    concretize 0.0010    bounding 0.1395    filtering 0.0010    decision 0.0010    add_domain 0.0000    summary 0.0010    
+Accumulated time: adv_check 0.4070    pickout 0.0050    split 0.0230    bounding 3.2733    init 0.0733    concretize 0.0753    filtering 0.0130    decision 0.0121    add_domain 0.0130    summary 0.0074    
+Length of domains: 7840
+36546 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 3.773292064666748
+
+Iteration 28
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[9.62745398e-05, 3.39485705e-05, 3.42912972e-06, 3.73497605e-05,
+         9.02079046e-06, 4.01530415e-05, 1.40424818e-05, 2.35140324e-05,
+         4.10154462e-05, 9.48831439e-06]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.0040130615234375
+alpha/beta optimization time: 0.1195218563079834
+Time: adv_check 0.0160    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1235    filtering 0.0000    decision 0.0010    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.4230    pickout 0.0050    split 0.0240    bounding 3.3968    init 0.0733    concretize 0.0753    filtering 0.0130    decision 0.0131    add_domain 0.0140    summary 0.0074    
+Length of domains: 8224
+38594 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 3.9168174266815186
+
+Iteration 29
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[9.92789865e-07, 6.25476241e-06, 3.27527523e-05, 2.18078494e-05,
+         7.89761543e-06, 3.43266875e-05, 1.14589930e-05, 7.29225576e-06,
+         3.46601009e-05, 6.02565706e-06]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.00286865234375
+alpha/beta optimization time: 0.11551308631896973
+Time: adv_check 0.0140    pickout 0.0010    split 0.0000    init 0.0010    concretize 0.0010    bounding 0.1205    filtering 0.0000    decision 0.0010    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.4370    pickout 0.0060    split 0.0240    bounding 3.5173    init 0.0754    concretize 0.0763    filtering 0.0130    decision 0.0141    add_domain 0.0140    summary 0.0074    
+Length of domains: 8624
+40642 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 4.054327964782715
+
+Iteration 30
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[4.92110848e-06, 2.35028565e-05, 3.89181077e-05, 4.38243151e-05,
+         5.21168113e-06, 8.72090459e-06, 1.10082328e-06, 6.52968884e-05,
+         1.27963722e-05, 2.10106373e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.00201416015625
+alpha/beta optimization time: 0.1315171718597412
+Time: adv_check 0.0160    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1370    filtering 0.0010    decision 0.0010    add_domain 0.0000    summary 0.0000    
+Accumulated time: adv_check 0.4530    pickout 0.0060    split 0.0250    bounding 3.6544    init 0.0774    concretize 0.0783    filtering 0.0140    decision 0.0151    add_domain 0.0140    summary 0.0074    
+Length of domains: 9040
+42690 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 4.211365699768066
+
+Iteration 31
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[3.98606062e-06, 1.31130219e-06, 3.31215560e-05, 5.77438623e-05,
+         7.54110515e-05, 1.60560012e-06, 3.52039933e-07, 1.03749335e-05,
+         3.33413482e-06, 1.82017684e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.001434326171875
+alpha/beta optimization time: 0.12054014205932617
+Time: adv_check 0.0140    pickout 0.0010    split 0.0000    init 0.0010    concretize 0.0010    bounding 0.1265    filtering 0.0010    decision 0.0010    add_domain 0.0000    summary 0.0010    
+Accumulated time: adv_check 0.4671    pickout 0.0070    split 0.0250    bounding 3.7809    init 0.0814    concretize 0.0824    filtering 0.0150    decision 0.0161    add_domain 0.0140    summary 0.0084    
+Length of domains: 9552
+44738 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 4.355907201766968
+
+Iteration 32
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[1.16042793e-06, 2.20574439e-05, 5.11277467e-05, 5.25265932e-06,
+         7.70762563e-06, 6.58817589e-06, 1.95968896e-05, 1.54674053e-05,
+         2.62111425e-05, 2.05058604e-05]])
+Total number of violation:  0
+Current pickout batch: 1024
+best_l after optimization: -0.001007080078125
+alpha/beta optimization time: 0.12955260276794434
+Time: adv_check 0.0130    pickout 0.0000    split 0.0010    init 0.0000    concretize 0.0000    bounding 0.1331    filtering 0.0010    decision 0.0000    add_domain 0.0010    summary 0.0000    
+Accumulated time: adv_check 0.4800    pickout 0.0070    split 0.0260    bounding 3.9140    init 0.0844    concretize 0.0854    filtering 0.0160    decision 0.0161    add_domain 0.0150    summary 0.0084    
+Length of domains: 9984
+46786 domains visited
+Current (lb-rhs): tensor([[-0.00022603, -0.00027649]])
+Cumulative time: 4.505963563919067
+
+Iteration 33
+Succeed in specification conditions check.
+pgd early stop
+PGD attack margin (first 2 examples and 10 specs):
+ tensor([[3.04505229e-05, 1.27647072e-05, 2.13980675e-05, 3.32109630e-05,
+         2.22772360e-05, 8.58120620e-06, 2.05263495e-06, 6.51925802e-07,
+         2.26944685e-05, 2.00029463e-05]])
+Total number of violation:  0
+pgd attack succeed in stage bab, with index: tensor([10])
+
+Checking and Saving Counterexample in check_and_save_cex
+Succeed in specification conditions check.
+Saving counterexample to C:\Users\aless\PycharmProjects\SVAI-Project\results\abcrown\fB_P2_c458787.cex
+
+Result: sat
+Time: 5.563656806945801
+C:\Users\aless\PycharmProjects\SVAI-Project\.venv\Lib\site-packages\torch\jit\_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+C:\Users\aless\PycharmProjects\SVAI-Project\.venv\Lib\site-packages\onnx2pytorch\convert\layer.py:29: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\utils\tensor_numpy.cpp:219.)
+  layer.weight.data = torch.from_numpy(numpy_helper.to_array(weight))
+C:\Users\aless\PycharmProjects\SVAI-Project\.venv\Lib\site-packages\onnx2pytorch\convert\model.py:151: UserWarning: Using experimental implementation that allows 'batch_size > 1'.Batchnorm layers could potentially produce false outputs.
+  warnings.warn(
+
+  0%|          | 0/100 [00:00<?, ?it/s]
+ 42%|####2     | 42/100 [00:00<00:00, 409.69it/s]
+ 83%|########2 | 83/100 [00:00<00:00, 408.64it/s]
+100%|##########| 100/100 [00:00<00:00, 421.88it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.61it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 385.30it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 555.55it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 333.17it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.68it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.64it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 370.11it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 454.50it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 357.77it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 357.16it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.66it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 500.75it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 384.52it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 384.62it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 499.54it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.71it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 454.71it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 497.01it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 454.52it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 333.38it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 333.00it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.61it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 454.50it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.75it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 499.91it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 434.44it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.66it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 384.11it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.35it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.37it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 416.55it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+100%|##########| 5/5 [00:00<00:00, 454.15it/s]
+
+  0%|          | 0/5 [00:00<?, ?it/s]
+  0%|          | 0/5 [00:00<?, ?it/s]
