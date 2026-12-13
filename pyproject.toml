@@ -1,7 +1,7 @@
 [project]
 name = "svai-project"
 version = "0.1.0"
-description = "Add your description here"
+description = "Fairness and monotonicity verification of a COMPAS network: MILP, alpha,beta-CROWN and the CROWN family"
 readme = "README.md"
 authors = [
     { name = "Ricky1", email = "riccardo.samaritan@gmail.com" }
@@ -28,9 +28,6 @@ dependencies = [
     "torch==2.11.0",
     "vnnlib>=1.2",
 ]
-
-[project.scripts]
-svai-project = "svai_project:main"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]

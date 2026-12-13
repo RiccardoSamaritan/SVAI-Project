@@ -1,8 +1,10 @@
 """Step 7a: VNN-LIB properties for a cell and alpha,beta-CROWN runs (as a script, see README).
 
-P2 on h: unsafe iff (Y_0 >= 0 and Y_1 <= 0) or (Y_0 <= 0 and Y_1 >= 0). VNN-LIB has no strict
-inequalities, so points with an output exactly at 0 count as unsafe: a "sat" must be checked
-with cex.check before it is reported.
+P2 on h: the decision is "high risk" iff f > 0, so the decisions differ iff
+(Y_0 > 0 and Y_1 <= 0) or (Y_0 <= 0 and Y_1 > 0). VNN-LIB has no strict inequalities: "> 0" is
+written ">= P2_DELTA". With ">= 0" a point on the boundary (Y_0 = Y_1 = 0, e.g. any boundary
+point of fB) would count as unsafe although both decisions are "low risk", and P2 could never
+be proved on a cell the boundary crosses. A "sat" is still checked with cex.check.
 P3 on gM: unsafe iff Y_0 <= -ETA.
 P1 on d with threshold tau: unsafe iff Y_0 >= tau or Y_0 <= -tau.
 """
@@ -23,8 +25,9 @@ CONFIG = ROOT / "configs" / "abcrown_cpu.yaml"
 WORK = RESULTS_DIR / "abcrown"
 KIND = {"P1": "d", "P2": "h", "P3": "gM"}
 
+P2_DELTA = 1e-5  # stands for "> 0"; equal to cex.TOL, below which a margin is too close to call
 UNSAFE = {
-    "P2": "(assert (or (and (>= Y_0 0) (<= Y_1 0)) (and (<= Y_0 0) (>= Y_1 0))))",
+    "P2": f"(assert (or (and (>= Y_0 {P2_DELTA!r}) (<= Y_1 0)) (and (<= Y_0 0) (>= Y_1 {P2_DELTA!r}))))",
     "P3": f"(assert (<= Y_0 {-ETA!r}))",
 }
 

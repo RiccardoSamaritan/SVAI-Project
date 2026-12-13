@@ -1,7 +1,7 @@
 """Step 9: run the verifiers on the sampled cells and append one row per method to results/runs.jsonl.
 
     uv run python -m svai_project.run --pilot                          # one cell per stratum
-    uv run python -m svai_project.run --methods lirpa,milp,abcrown     # the whole sample: overnight
+    uv run python -m svai_project.run                                  # the whole sample: overnight
 
 Cells come from results/sample.csv (cells.py). On a sampled cell P3 has one box per race: a
 method's P3 outcome combines the two. Rows already in the file are skipped, so an interrupted run
@@ -182,7 +182,7 @@ def main() -> None:
     ap.add_argument("--pilot", action="store_true", help="only the first sampled cell of each stratum")
     ap.add_argument("--cells", type=lambda s: [int(c) for c in s.split(",")], help="cell ids")
     ap.add_argument("--nets", default=",".join(NETS))
-    ap.add_argument("--methods", default="lirpa,milp,abcrown",
+    ap.add_argument("--methods", default="lirpa,milp,abcrown,abcrown-p1",  # P1 is the main fairness property
                     help="lirpa, milp, milp-int, abcrown, abcrown-p1, split")
     ap.add_argument("--taus", type=lambda s: [float(t) for t in s.split(",")], default=list(TAUS),
                     help="P1 thresholds (logit units), for abcrown-p1 and split")

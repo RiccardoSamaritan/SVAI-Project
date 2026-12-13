@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from svai-project!")
+"""Fairness and monotonicity verification of a COMPAS network (Safe and Verified AI 2026/27)."""
