@@ -4,8 +4,9 @@ Cells (rule fixed before the scan, from results/enum.csv):
   60  fS violates P2, violation rate closest to the median of the violated cells
    6  first cell where fS has no P2 violation
   51  first cell where both fS and fB violate P3
-Level "cell" is the whole cell, discrete features free (the pilot). The next levels fix the
-discrete features at their most common value in the data (Male, felony, no juvenile counts),
+Level "cell" is the whole cell, discrete features free (the pilot). Level "juv_free" fixes only
+the binary features (Male, felony) and leaves the juvenile counts free. The next levels fix all
+the discrete features at their most common value in the data (Male, felony, no juvenile counts),
 then halve the age and priors_count bands, anchored at the lower corner, down to one value each.
 P3 fixes race in each box (one box per race), as in cells.py: a continuous race in [0, 1]
 is not a profile. (Runs before this change relaxed race in P3: their P3 rows are pessimistic.)
@@ -28,6 +29,7 @@ from svai_project.models import load
 
 SCAN_CELLS = [60, 6, 51]
 FIXED = {"sex": 1, "juv_fel_count": 0, "juv_misd_count": 0, "juv_other_count": 0, "c_charge_degree": 1}
+BINARY = ["sex", "c_charge_degree"]
 KIND = {"P2": "h", "P3": "gM"}
 MILP_TIME = 20.0
 ABCROWN_TIME = 15.0
@@ -39,6 +41,10 @@ def levels(cell, prop, race=None):
     yield "cell", lo, hi
     names = FEATURES if prop == "P3" else [FEATURES[i] for i in NON_SENSITIVE]
     lo, hi = lo.copy(), hi.copy()
+    # Intermediate level: the binary features fixed, the juvenile counts still free.
+    for n in BINARY:
+        lo[names.index(n)] = hi[names.index(n)] = FIXED[n]
+    yield "juv_free", lo.copy(), hi.copy()
     for n, v in FIXED.items():
         lo[names.index(n)] = hi[names.index(n)] = v
     ia, ip = names.index("age"), names.index("priors_count")
