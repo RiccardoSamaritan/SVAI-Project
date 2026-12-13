@@ -4,7 +4,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.05,fB,IBP,shared,100,0,0,0,0,0,100,0,0
 0.05,fB,IBP,two-pass,100,0,0,0,0,0,100,0,0
 0.05,fB,MILP,shared,100,0,100,0,0,0,0,0,0
-0.05,fB,abcrown-P1,shared,95,0,95,0,0,0,0,0,0
+0.05,fB,abcrown-P1,shared,100,0,100,0,0,0,0,0,0
 0.05,fB,alpha-CROWN,shared,100,0,56,0,0,0,44,0,0
 0.05,fB,alpha-CROWN,two-pass,100,0,0,0,0,0,100,0,0
 0.05,fB,split-CROWN,shared,100,0,100,0,0,0,0,0,0
@@ -13,7 +13,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.05,fS,IBP,shared,100,99,0,0,0,0,100,0,0
 0.05,fS,IBP,two-pass,100,99,0,0,0,0,100,0,0
 0.05,fS,MILP,shared,100,99,1,99,0,0,0,0,0
-0.05,fS,abcrown-P1,shared,95,94,1,94,0,0,0,0,0
+0.05,fS,abcrown-P1,shared,100,99,1,99,0,0,0,0,0
 0.05,fS,alpha-CROWN,shared,100,99,1,0,0,0,99,0,0
 0.05,fS,alpha-CROWN,two-pass,100,99,0,0,0,0,100,0,0
 0.05,fS,split-CROWN,shared,100,99,1,99,0,0,0,0,0
@@ -22,7 +22,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.1,fB,IBP,shared,100,0,0,0,0,0,100,0,0
 0.1,fB,IBP,two-pass,100,0,0,0,0,0,100,0,0
 0.1,fB,MILP,shared,100,0,100,0,0,0,0,0,0
-0.1,fB,abcrown-P1,shared,95,0,95,0,0,0,0,0,0
+0.1,fB,abcrown-P1,shared,100,0,100,0,0,0,0,0,0
 0.1,fB,alpha-CROWN,shared,100,0,88,0,0,0,12,0,0
 0.1,fB,alpha-CROWN,two-pass,100,0,6,0,0,0,94,0,0
 0.1,fB,split-CROWN,shared,100,0,100,0,0,0,0,0,0
@@ -31,7 +31,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.1,fS,IBP,shared,100,94,0,0,0,0,100,0,0
 0.1,fS,IBP,two-pass,100,94,0,0,0,0,100,0,0
 0.1,fS,MILP,shared,100,94,6,94,0,0,0,0,0
-0.1,fS,abcrown-P1,shared,95,90,5,90,0,0,0,0,0
+0.1,fS,abcrown-P1,shared,100,94,6,94,0,0,0,0,0
 0.1,fS,alpha-CROWN,shared,100,94,5,0,0,0,95,0,0
 0.1,fS,alpha-CROWN,two-pass,100,94,0,0,0,0,100,0,0
 0.1,fS,split-CROWN,shared,100,94,6,94,0,0,0,0,0
@@ -40,7 +40,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.2,fB,IBP,shared,100,0,9,0,0,0,91,0,0
 0.2,fB,IBP,two-pass,100,0,9,0,0,0,91,0,0
 0.2,fB,MILP,shared,100,0,100,0,0,0,0,0,0
-0.2,fB,abcrown-P1,shared,95,0,95,0,0,0,0,0,0
+0.2,fB,abcrown-P1,shared,100,0,100,0,0,0,0,0,0
 0.2,fB,alpha-CROWN,shared,100,0,96,0,0,0,4,0,0
 0.2,fB,alpha-CROWN,two-pass,100,0,32,0,0,0,68,0,0
 0.2,fB,split-CROWN,shared,100,0,100,0,0,0,0,0,0
@@ -49,7 +49,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.2,fS,IBP,shared,100,75,0,0,0,0,100,0,0
 0.2,fS,IBP,two-pass,100,75,0,0,0,0,100,0,0
 0.2,fS,MILP,shared,100,75,25,75,0,0,0,0,0
-0.2,fS,abcrown-P1,shared,95,71,24,71,0,0,0,0,0
+0.2,fS,abcrown-P1,shared,100,75,25,75,0,0,0,0,0
 0.2,fS,alpha-CROWN,shared,100,75,23,0,0,0,77,0,0
 0.2,fS,alpha-CROWN,two-pass,100,75,0,0,0,0,100,0,0
 0.2,fS,split-CROWN,shared,100,75,25,75,0,0,0,0,0
@@ -76,7 +76,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.4,fB,IBP,shared,100,0,45,0,0,0,55,0,0
 0.4,fB,IBP,two-pass,100,0,45,0,0,0,55,0,0
 0.4,fB,MILP,shared,100,0,100,0,0,0,0,0,0
-0.4,fB,abcrown-P1,shared,95,0,95,0,0,0,0,0,0
+0.4,fB,abcrown-P1,shared,100,0,100,0,0,0,0,0,0
 0.4,fB,alpha-CROWN,shared,100,0,99,0,0,0,1,0,0
 0.4,fB,alpha-CROWN,two-pass,100,0,59,0,0,0,41,0,0
 0.4,fB,split-CROWN,shared,100,0,100,0,0,0,0,0,0
@@ -85,7 +85,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.4,fS,IBP,shared,100,23,0,0,0,0,100,0,0
 0.4,fS,IBP,two-pass,100,23,0,0,0,0,100,0,0
 0.4,fS,MILP,shared,100,23,77,23,0,0,0,0,0
-0.4,fS,abcrown-P1,shared,95,19,76,19,0,0,0,0,0
+0.4,fS,abcrown-P1,shared,100,23,77,23,0,0,0,0,0
 0.4,fS,alpha-CROWN,shared,100,23,75,0,0,0,25,0,0
 0.4,fS,alpha-CROWN,two-pass,100,23,21,0,0,0,79,0,0
 0.4,fS,split-CROWN,shared,100,23,77,23,0,0,0,0,0
@@ -94,7 +94,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.5,fB,IBP,shared,100,0,51,0,0,0,49,0,0
 0.5,fB,IBP,two-pass,100,0,51,0,0,0,49,0,0
 0.5,fB,MILP,shared,100,0,100,0,0,0,0,0,0
-0.5,fB,abcrown-P1,shared,95,0,95,0,0,0,0,0,0
+0.5,fB,abcrown-P1,shared,100,0,100,0,0,0,0,0,0
 0.5,fB,alpha-CROWN,shared,100,0,100,0,0,0,0,0,0
 0.5,fB,alpha-CROWN,two-pass,100,0,65,0,0,0,35,0,0
 0.5,fB,split-CROWN,shared,100,0,100,0,0,0,0,0,0
@@ -103,7 +103,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 0.5,fS,IBP,shared,100,10,0,0,0,0,100,0,0
 0.5,fS,IBP,two-pass,100,10,0,0,0,0,100,0,0
 0.5,fS,MILP,shared,100,10,90,10,0,0,0,0,0
-0.5,fS,abcrown-P1,shared,95,9,86,9,0,0,0,0,0
+0.5,fS,abcrown-P1,shared,100,10,90,10,0,0,0,0,0
 0.5,fS,alpha-CROWN,shared,100,10,87,0,0,0,13,0,0
 0.5,fS,alpha-CROWN,two-pass,100,10,38,0,0,0,62,0,0
 0.5,fS,split-CROWN,shared,100,10,90,10,0,0,0,0,0
@@ -112,7 +112,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 1.0,fB,IBP,shared,100,0,72,0,0,0,28,0,0
 1.0,fB,IBP,two-pass,100,0,72,0,0,0,28,0,0
 1.0,fB,MILP,shared,100,0,100,0,0,0,0,0,0
-1.0,fB,abcrown-P1,shared,95,0,95,0,0,0,0,0,0
+1.0,fB,abcrown-P1,shared,100,0,100,0,0,0,0,0,0
 1.0,fB,alpha-CROWN,shared,100,0,100,0,0,0,0,0,0
 1.0,fB,alpha-CROWN,two-pass,100,0,92,0,0,0,8,0,0
 1.0,fB,split-CROWN,shared,100,0,100,0,0,0,0,0,0
@@ -121,7 +121,7 @@ tau,net,method,encoding,cells,unsafe_cells,verified,falsified,borderline,spuriou
 1.0,fS,IBP,shared,100,1,46,0,0,0,54,0,0
 1.0,fS,IBP,two-pass,100,1,46,0,0,0,54,0,0
 1.0,fS,MILP,shared,100,1,99,1,0,0,0,0,0
-1.0,fS,abcrown-P1,shared,95,1,94,1,0,0,0,0,0
+1.0,fS,abcrown-P1,shared,100,1,99,1,0,0,0,0,0
 1.0,fS,alpha-CROWN,shared,100,1,99,0,0,0,1,0,0
 1.0,fS,alpha-CROWN,two-pass,100,1,85,0,0,0,15,0,0
 1.0,fS,split-CROWN,shared,100,1,99,1,0,0,0,0,0

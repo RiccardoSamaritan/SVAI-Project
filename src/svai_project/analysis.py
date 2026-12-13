@@ -145,12 +145,16 @@ def q1() -> pd.DataFrame:
 
 
 def proxy() -> None:
-    cand = pd.read_pickle(RESULTS_DIR / "candidates.pkl")
+    cand_path = RESULTS_DIR / "candidates.pkl"
+    cand = pd.read_pickle(cand_path) if cand_path.exists() else None
+    if cand is None:
+        print("candidates.pkl missing (run `python -m svai_project.cells`): skipping domain counts")
     split = load_split()
     for net in NETS:
-        p2, p3 = cand[f"{net}_p2_viol"], cand[f"{net}_p3_viol_r0"] + cand[f"{net}_p3_viol_r1"]
-        print(f"{net}: P2 violating profiles {p2.sum():,} in {(p2 > 0).sum():,} of {len(cand):,} cells, "
-              f"P3 {p3.sum():,} in {(p3 > 0).sum():,} cells")
+        if cand is not None:
+            p2, p3 = cand[f"{net}_p2_viol"], cand[f"{net}_p3_viol_r0"] + cand[f"{net}_p3_viol_r1"]
+            print(f"{net}: P2 violating profiles {p2.sum():,} in {(p2 > 0).sum():,} of {len(cand):,} cells, "
+                  f"P3 {p3.sum():,} in {(p3 > 0).sum():,} cells")
         report(load(net), split.X_test, split.y_test)
 
 

@@ -4,7 +4,7 @@ P2,fB,CROWN,two-pass,100,0,73,0,0,0,27,0,0
 P2,fB,IBP,shared,100,0,64,0,0,0,36,0,0
 P2,fB,IBP,two-pass,100,0,64,0,0,0,36,0,0
 P2,fB,MILP,shared,100,0,99,0,1,0,0,0,0
-P2,fB,abcrown,shared,100,0,78,0,6,0,16,0,0
+P2,fB,abcrown,shared,100,0,91,0,0,0,9,0,0
 P2,fB,alpha-CROWN,shared,100,0,78,0,0,0,22,0,0
 P2,fB,alpha-CROWN,two-pass,100,0,78,0,0,0,22,0,0
 P2,fB,split-CROWN,shared,100,0,100,0,0,0,0,0,0
