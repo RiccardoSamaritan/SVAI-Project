@@ -45,11 +45,15 @@ Let $x$ be a profile, $r \in \{0, 1\}$ the race and $e_p$ the unit vector of pri
 | P2 (decision fairness) | $h(x) = [f(x, 0), f(x, 1)]$ | no $x$ receives opposite decisions |
 | P3 (monotonicity) | $gM(x) = f(x + e_p) − f(x)$ | $gM(x) ≥ −\eta$, $\eta = 10^{-4}$, priors $\leq 37$ |
 
-$\eta$ is a numerical tolerance, not a fairness margin: where the network is flat in priors $gM = 0$ and a sound lower bound ends just below zero.
+P3 tolerates a drop of $\eta = 10^{-4}$: when an extra prior leaves the score unchanged, verifiers compute a bound slightly below zero and could not prove $gM \geq 0$.
 
-**Why P1 is the main fairness property.** To compare the methods we need a property on which they give different answers, and P2 does not. On fS the decision boundaries for the two races are slightly apart, and the people between them flip decision; every cell the boundary crosses contains some of them, so P2 is false there and every method finds a counterexample at once. On fB, P2 holds by construction, but α,β-CROWN bounds the two outputs of h separately. In a cell the boundary crosses, both intervals contain negative and positive values, and nothing in them says that the two outputs come from the same x and are equal; α,β-CROWN cannot exclude Y₀ > 0 ≥ Y₁. Splitting does not help, because every piece that touches the boundary is in the same situation. The MILP, which encodes both copies on the same x, verifies these cells (Section 6). P1 avoids both problems: it bounds the difference d directly, and its threshold τ sets the difficulty, from false almost everywhere (τ = 0.05) to true almost everywhere (τ = 1), with cells where the methods differ in between. This scan over τ is our analogue of the ε-scan the course recommends. We keep P2 to measure fairness on real people.
+We use P1 as the main fairness property. To compare the methods we need a property on which the methods give different answers, and P2 is poorly suited to this because it has no parameter that controls how hard it is to verify. P1 constrains the difference $d$ directly, and its threshold $\tau$ sets that difficulty. Scanning $\tau$ is our analogue of the $\varepsilon$-scan recommended for robustness. We keep P2 to measure fairness on real people.
 
-In VNN-LIB the unsafe set of P2 uses a strict decision, (Y₀ ≥ δ ∧ Y₁ ≤ 0) ∨ (Y₀ ≤ 0 ∧ Y₁ ≥ δ) with δ = 10⁻⁵, because VNN-LIB has no strict inequalities. With "≥ 0" a point where both logits are exactly 0 would count as unsafe, although it takes the same decision ("low risk") for both races.
+VNN-LIB has no strict inequalities, so we write the unsafe set of P2 with a small margin $\delta = 10^{-5}$:
+
+$$(Y_0 \geq \delta \land Y_1 \leq 0) \lor (Y_0 \leq 0 \land Y_1 \geq \delta)$$
+
+With $\delta = 0$, a point where both logits are exactly 0 would count as unsafe, although both races get the same decision ("low risk").
 
 ## 4. Domain, cells and ground truth
 
