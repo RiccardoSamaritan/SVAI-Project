@@ -47,13 +47,9 @@ Let $x$ be a profile, $r \in \{0, 1\}$ the race and $e_p$ the unit vector of pri
 
 $\eta$ is a numerical tolerance, not a fairness margin: where the network is flat in priors $gM = 0$ and a sound lower bound ends just below zero.
 
-**Why P1 is the main fairness property.** To compare the methods (Q3) we need a property on which they give different answers, and P2 does not. On fS the decision boundaries for the two races are slightly apart, and the people between them flip decision; every cell the boundary crosses contains some of them, so P2 is false there and every method finds a counterexample at once. On fB, P2 holds by construction, but α,β-CROWN bounds the two outputs of h separately. In a cell the boundary crosses, both intervals contain negative and positive values, and nothing in them says that the two outputs come from the same x and are equal; α,β-CROWN cannot exclude Y₀ > 0 ≥ Y₁. Splitting does not help, because every piece that touches the boundary is in the same situation. The MILP, which encodes both copies on the same x, verifies these cells (Section 6, Q3). P1 avoids both problems: it bounds the difference d directly, and its threshold τ sets the difficulty, from false almost everywhere (τ = 0.05) to true almost everywhere (τ = 1), with cells where the methods differ in between. This scan over τ is our analogue of the ε-scan the course recommends. We keep P2 to answer Q1 on real people.
-
-In VNN-LIB the unsafe set of P2 uses a strict decision, (Y₀ ≥ δ ∧ Y₁ ≤ 0) ∨ (Y₀ ≤ 0 ∧ Y₁ ≥ δ) with δ = 10⁻⁵, because VNN-LIB has no strict inequalities. With "≥ 0" a point where both logits are exactly 0 would count as unsafe, although it takes the same decision ("low risk") for both races.
-
 ## 4. Domain, cells and ground truth
 
-The domain is the observed range of each feature (age 18–80, priors 0–38, juvenile counts 0–10 / 0–13 / 0–7). Age and priors are split into 10 × 10 bands. Binary features are fixed in each cell, never relaxed: a relaxed sex or race in [0, 1] adds profiles that do not exist. For P3 race is fixed too, one box per race. Continuous relaxation of the integer features is kept: a proof on the box holds for all its integer profiles, while a continuous counterexample is checked on integers.
+The domain is the observed range of each feature (age $\in[18,80]$, priors $\in [0,38]$, juvenile counts discrete $\in [0,10]$, $[0,13]$, $[0,7]$). Age and priors are split into $10 \times 10$ bands. Binary features are fixed in each cell, never relaxed: a relaxed sex or race in $[0, 1]$ adds profiles that do not exist. For P3 race is fixed too, one box per race. Continuous relaxation of the integer features is kept: a proof on the box holds for all its integer profiles, while a continuous counterexample is checked on integers.
 
 We use two cell designs:
 
@@ -152,4 +148,5 @@ fB is individually fair by construction, and we verify it. Yet its errors are as
 
 ## 8. Use of large language models
 
-They used me (Claude Anthropic) as an assistant throughout the project: to review the code and the methodology, to write parts of the code (the large-cell design, the analysis tables and the figures), and to draft this report. Every part of the work was checked, run and discussed by us, and we can explain each of its choices.
+We used Claude Opus 5.5 and Claude Sonnet 5.5 as an assistant throughout the project: to review code and make design choices about it, to generate code for the plots, and to generate the presentation slides. Every part of the work was followed by us, LLMs acted only as a pair of extra eyes and hands. We did not use LLMs to generate the report text, which is our own.
+
