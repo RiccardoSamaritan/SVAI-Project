@@ -85,41 +85,53 @@ def load_split(path: Path = CSV_PATH) -> Split:
     return Split(X_tr, y_tr, X_te, y_te)
 
 
-def leakage_report(path: Path = CSV_PATH) -> None:
-    """Print the leakage checks, the group statistics and the observed range of each feature.
+def leakage_tables(path: Path = CSV_PATH) -> tuple[pd.DataFrame, pd.DataFrame, list[str]]:
+    """The leakage checks and the group statistics as tables.
 
-    Leakage checks: excluded outcome columns, correlation of each feature with the target
-    and with race, and the test accuracy of a logistic regression on each feature alone.
+    features: for each feature, correlation with the target and with race, test accuracy of a
+    logistic regression on that feature alone, observed range and 99th percentile.
+    groups: rows, recidivism rate and mean priors for each race group.
+    Also returns the outcome-derived columns that are excluded from the features.
     """
     df = load_filtered(path)
     X, y = encode(df)
-    leaked = [c for c in df.columns if c in OUTCOME_COLUMNS or c.startswith(OUTCOME_PREFIXES)]
+    leaked = sorted(c for c in df.columns if c in OUTCOME_COLUMNS or c.startswith(OUTCOME_PREFIXES))
     assert not set(leaked) & set(FEATURES)
-    print(f"Excluded outcome-derived columns: {sorted(leaked)}")
 
     X_tr, X_te, y_tr, y_te = train_test_split(
         X, y, test_size=TEST_SIZE, stratify=y, random_state=SEED
     )
-    base = max(y_te.mean(), 1 - y_te.mean())
-    print(f"\nMajority-class test accuracy: {base:.3f}")
-    print(f"{'feature':<17}{'corr(y)':>9}{'corr(race)':>12}{'1-feat acc':>12}")
+    feats = []
     for i, name in enumerate(FEATURES):
-        corr_y = np.corrcoef(X[:, i], y)[0, 1]
-        corr_r = np.corrcoef(X[:, i], X[:, RACE_IDX])[0, 1]
         clf = LogisticRegression().fit(X_tr[:, [i]], y_tr)
-        acc = clf.score(X_te[:, [i]], y_te)
-        print(f"{name:<17}{corr_y:>9.3f}{corr_r:>12.3f}{acc:>12.3f}")
-
+        feats.append({
+            "feature": name,
+            "corr_target": np.corrcoef(X[:, i], y)[0, 1],
+            "corr_race": np.corrcoef(X[:, i], X[:, RACE_IDX])[0, 1],
+            "one_feature_acc": clf.score(X_te[:, [i]], y_te),
+            "min": X[:, i].min(), "max": X[:, i].max(), "p99": np.percentile(X[:, i], 99),
+        })
     race = X[:, RACE_IDX]
-    for r, label in [(1, "African-American"), (0, "Caucasian")]:
-        m = race == r
-        print(
-            f"\n{label}: n={m.sum()}, recidivism rate={y[m].mean():.2f}, "
-            f"mean priors={X[m, PRIORS_IDX].mean():.1f}"
-        )
-    print("\nDomain (observed range):")
-    for i, name in enumerate(FEATURES):
-        print(f"  {name:<17}{X[:, i].min():>4.0f} – {X[:, i].max():.0f}  (p99 {np.percentile(X[:, i], 99):.0f})")
+    groups = [{"group": label, "rows": int((race == r).sum()), "recid_rate": y[race == r].mean(),
+               "mean_priors": X[race == r, PRIORS_IDX].mean()}
+              for r, label in [(1, "African-American"), (0, "Caucasian")]]
+    groups.append({"group": "majority-class test accuracy", "rows": len(y_te),
+                   "recid_rate": max(y_te.mean(), 1 - y_te.mean()), "mean_priors": np.nan})
+    return pd.DataFrame(feats), pd.DataFrame(groups), leaked
+
+
+def leakage_report(path: Path = CSV_PATH) -> None:
+    """Print the leakage checks and the group statistics, and write them to
+    results/data_features.csv and results/data_groups.csv."""
+    feats, groups, leaked = leakage_tables(path)
+    print(f"Excluded outcome-derived columns: {leaked}")
+    print(f"\n{feats.to_string(index=False, float_format='%.3f')}")
+    print(f"\n{groups.to_string(index=False, float_format='%.3f')}")
+    out = ROOT / "results"
+    out.mkdir(exist_ok=True)
+    feats.to_csv(out / "data_features.csv", index=False)
+    groups.to_csv(out / "data_groups.csv", index=False)
+    print(f"\nwrote data_features.csv and data_groups.csv in {out}")
 
 
 if __name__ == "__main__":

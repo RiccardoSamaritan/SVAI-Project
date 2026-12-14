@@ -44,6 +44,16 @@ uv run python -m svai_project.analysis --juv   # tables -> results/*_juv.csv
 uv run python -m svai_project.abcrown_times    # internal alpha,beta-CROWN times of both designs
 ```
 
+Report material:
+
+```bash
+uv run python -m svai_project.data       # leakage checks and group statistics -> results/data_*.csv
+uv run --with matplotlib python -m svai_project.figures   # -> results/figures/*.pdf, *.png
+```
+
+`abcrown_times` rebuilds its CSV from the logs in `results/abcrown/`, which is not in git: run it
+only on a machine that has every log, otherwise rows of instances run elsewhere are lost.
+
 Cells: 10 age bands x 10 priors_count bands, with sex, c_charge_degree and the three juv_* counts
 fixed inside each cell (492,800 candidates); for P3 race is fixed too, one box per race, and
 priors_count <= 37 so that priors + 1 stays in the observed range. The width scan

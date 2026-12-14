@@ -1,0 +1,4 @@
+group,rows,recid_rate,mean_priors
+African-American,3175,0.5231496,4.238110065460205
+Caucasian,2103,0.39087018,2.2891108989715576
+majority-class test accuracy,1056,0.52935606,

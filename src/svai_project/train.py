@@ -66,16 +66,26 @@ def predict(model: nn.Sequential, X: np.ndarray) -> np.ndarray:
         return (model(torch.from_numpy(X)).squeeze(1) > 0).numpy().astype(np.float32)
 
 
+def metrics(model: nn.Sequential, X: np.ndarray, y: np.ndarray) -> list[dict]:
+    """Accuracy, FPR, FNR and positive rate on (X, y): all rows, then each race group."""
+    pred = predict(model, X)
+    out = []
+    for label, m in [("all", np.ones(len(X), bool)), ("African-American", X[:, RACE_IDX] == 1),
+                     ("Caucasian", X[:, RACE_IDX] == 0)]:
+        p, t = pred[m], y[m]
+        out.append({"group": label, "n": int(m.sum()), "accuracy": float(np.mean(p == t)),
+                    "fpr": float(np.mean(p[t == 0] == 1)), "fnr": float(np.mean(p[t == 1] == 0)),
+                    "positive_rate": float(p.mean())})
+    return out
+
+
 def report(model: nn.Sequential, X: np.ndarray, y: np.ndarray) -> None:
     """Accuracy, then FPR and FNR for each race group (test set)."""
-    pred = predict(model, X)
-    print(f"  test accuracy {np.mean(pred == y):.3f}")
-    for r, label in [(1, "African-American"), (0, "Caucasian")]:
-        m = X[:, RACE_IDX] == r
-        p, t = pred[m], y[m]
-        fpr = np.mean(p[t == 0] == 1)
-        fnr = np.mean(p[t == 1] == 0)
-        print(f"  {label:<17} n={m.sum():>4}  FPR {fpr:.3f}  FNR {fnr:.3f}  positive rate {p.mean():.3f}")
+    rows = metrics(model, X, y)
+    print(f"  test accuracy {rows[0]['accuracy']:.3f}")
+    for r in rows[1:]:
+        print(f"  {r['group']:<17} n={r['n']:>4}  FPR {r['fpr']:.3f}  FNR {r['fnr']:.3f}  "
+              f"positive rate {r['positive_rate']:.3f}")
 
 
 def race_flip_gap(model: nn.Sequential, X: np.ndarray) -> float:
