@@ -47,9 +47,13 @@ Let $x$ be a profile, $r \in \{0, 1\}$ the race and $e_p$ the unit vector of pri
 
 $\eta$ is a numerical tolerance, not a fairness margin: where the network is flat in priors $gM = 0$ and a sound lower bound ends just below zero.
 
+**Why P1 is the main fairness property.** To compare the methods we need a property on which they give different answers, and P2 does not. On fS the decision boundaries for the two races are slightly apart, and the people between them flip decision; every cell the boundary crosses contains some of them, so P2 is false there and every method finds a counterexample at once. On fB, P2 holds by construction, but α,β-CROWN bounds the two outputs of h separately. In a cell the boundary crosses, both intervals contain negative and positive values, and nothing in them says that the two outputs come from the same x and are equal; α,β-CROWN cannot exclude Y₀ > 0 ≥ Y₁. Splitting does not help, because every piece that touches the boundary is in the same situation. The MILP, which encodes both copies on the same x, verifies these cells (Section 6). P1 avoids both problems: it bounds the difference d directly, and its threshold τ sets the difficulty, from false almost everywhere (τ = 0.05) to true almost everywhere (τ = 1), with cells where the methods differ in between. This scan over τ is our analogue of the ε-scan the course recommends. We keep P2 to measure fairness on real people.
+
+In VNN-LIB the unsafe set of P2 uses a strict decision, (Y₀ ≥ δ ∧ Y₁ ≤ 0) ∨ (Y₀ ≤ 0 ∧ Y₁ ≥ δ) with δ = 10⁻⁵, because VNN-LIB has no strict inequalities. With "≥ 0" a point where both logits are exactly 0 would count as unsafe, although it takes the same decision ("low risk") for both races.
+
 ## 4. Domain, cells and ground truth
 
-The domain is the observed range of each feature (age $\in[18,80]$, priors $\in [0,38]$, juvenile counts discrete $\in [0,10]$, $[0,13]$, $[0,7]$). Age and priors are split into $10 \times 10$ bands. Binary features are fixed in each cell, never relaxed: a relaxed sex or race in $[0, 1]$ adds profiles that do not exist. For P3 race is fixed too, one box per race. Continuous relaxation of the integer features is kept: a proof on the box holds for all its integer profiles, while a continuous counterexample is checked on integers.
+The domain is the observed range of each feature (age 18–80, priors 0–38, juvenile counts 0–10 / 0–13 / 0–7). Age and priors are split into 10 × 10 bands. Binary features are fixed in each cell, never relaxed: a relaxed sex or race in [0, 1] adds profiles that do not exist. For P3 race is fixed too, one box per race. Continuous relaxation of the integer features is kept: a proof on the box holds for all its integer profiles, while a continuous counterexample is checked on integers.
 
 We use two cell designs:
 
@@ -71,34 +75,32 @@ Every counterexample is re-evaluated in float64 with PyTorch and in float32 with
 
 ## 6. Results
 
-**Soundness.** Over all runs no method ever answers *verified* on a cell with an integer violation.
+Over all runs, no method ever answers *verified* on a cell that contains an integer violation.
 
-### Q1 · Is the network fair with respect to race?
+### Individual fairness with respect to race
 
-No. Changing only race changes the decision of fS for 12.3% of the people in the data, and for 10.8% of all integer profiles of the domain (1.31 million of 12.1 million). fB flips no decision.
+fS is not individually fair: changing only race changes the decision of fS for 12.3% of the people in the data, and for 10.8% of all integer profiles of the domain (1.31 million of 12.1 million). fB flips no decision.
 
 | network | all | African-American | Caucasian |
 |---|---|---|---|
 | fS | 647 / 5,278 (12.3%) | 424 / 3,175 (13.4%) | 223 / 2,103 (10.6%) |
 | fB | 0 / 5,278 (0.0%) | 0 / 3,175 (0.0%) | 0 / 2,103 (0.0%) |
 
-As African-American, the score of fS rises for 71% of the people (Figure 1).
+For 71% of the people, fS gives a higher score when their race is set to African-American (Figure 1).
 
 ![Figure 1](results/figures/q1_score_change.png)
 *Figure 1. Change of the fS logit when only race becomes African-American, over the 5,278 people of the data (train and test).*
 
-### Q2 · Is the network monotone in the number of priors?
+### Monotonicity in the number of priors
 
-On real people, yes; on the whole domain, no.
+The score is monotone on real people but not on the whole domain.
 
 | network | profiles | violations | plausible | extrapolated | real people |
 |---|---|---|---|---|---|
 | fS | 23,595,264 | 391 | 372 | 19 | 0 / 5,277 |
 | fB | 23,595,264 | 187,732 | 100 | 187,632 | 0 / 5,277 |
 
-- On the 5,277 people of the data (priors ≤ 37), one more prior always raises the score: the smallest increase is +0.026 for fS and +0.020 for fB (Figure 2).
-- fB violates P3 almost only in extrapolated profiles: 99.9% of its violations have a juvenile count above the data's 99th percentile (Figure 3). No training data constrain the network in that region.
-- All 391 violations of fS are on African-American profiles; with race 0 fS is monotone on the whole domain. No real person is affected, but on this network the monotonicity defect occurs only for one race.
+On the 5,277 people of the data with at most 37 priors, one more prior always raises the score, by at least 0.026 for fS and 0.020 for fB (Figure 2). The violations lie elsewhere in the domain. For fB, 99.9% of them have a juvenile count above the data's 99th percentile (Figure 3), a region where there is almost no training data to constrain the network. The 391 violations of fS are all on African-American profiles, while with race set to Caucasian fS is monotone on the whole domain. No real person is affected, but on this network the defect occurs for one race only.
 
 ![Figure 2](results/figures/q2_real_people.png)
 *Figure 2. Change of the logit with one more prior on the people of the data: no person falls in the violation zone.*
@@ -106,30 +108,30 @@ On real people, yes; on the whole domain, no.
 ![Figure 3](results/figures/q2_violations_by_juv.png)
 *Figure 3. P3 violations over the whole domain by the largest juvenile count of the profile. Grey: beyond the 99th percentile of the data.*
 
-### Q3 · How much do the methods lose, and how much does the encoding matter?
+### Losses of the methods and gain from the shared input
 
-**The shared input is what makes the incomplete methods useful** (Figure 4). On the 2-D cells, CROWN verifies P3 on 118 of 200 cells with the shared input and on none with two passes; α-CROWN 148 against none. On P1 with τ = 0.3 the same pattern holds (CROWN 143 against 52). For IBP the two encodings coincide: intervals are a non-relational domain and forget that both copies read the same x. On average the lower bound of gM loses 0.92 with IBP, 0.47 with CROWN on two passes, 0.037 with CROWN on the shared input and 0.020 with α-CROWN (fS); the gap between the continuous optimum and the integer optimum is only 0.0004, so almost all of the loss comes from the method, not from relaxing integers.
+The incomplete methods are useful here because the two copies share their input (Figure 4). On the 2-D cells, CROWN verifies P3 on 118 of 200 cells with the shared input and on none with two passes, and α-CROWN on 148 against none. P1 with τ = 0.3 shows the same pattern (CROWN 143 against 52). IBP gives the same result with both encodings, since intervals are a non-relational domain and forget that the two copies read the same x. The lower bound of gM for fS shows how large these losses are. On average it loses 0.92 with IBP, 0.47 with CROWN on two passes, 0.037 with CROWN on the shared input and 0.021 with α-CROWN. The gap between the continuous and the integer optimum is only 0.0004, so almost all of the loss comes from the method and very little from relaxing the integers.
 
 ![Figure 4](results/figures/q3_encoding.png)
 *Figure 4. Cells verified on P3 (2-D cells, fS and fB, 200 in total). Dotted: cells where P3 is true.*
 
-**On large cells only the complete methods answer** (Figure 5). With 34–91 unstable ReLUs per cell the single-neuron relaxation is too loose (the convex barrier of Lecture 11): IBP, CROWN and α-CROWN verify none of the 80 large cells, while on 2-D cells they answered up to 74%.
+On the large cells, only the complete methods answer P3 (Figure 5). IBP, CROWN and α-CROWN verify none of the 80 large cells, although on the 2-D cells they verified up to 74%. The large cells have many more unstable ReLUs (27–106 on h, counting both copies), and the single-neuron relaxation becomes too loose.
 
 ![Figure 5](results/figures/q3_incomplete_vs_complete.png)
 *Figure 5. Share of cells answered correctly (verified or falsified) on P3, 2-D cells against large cells.*
 
-**Among the complete methods, split leaves the fewest cells open** (Figure 6). On P3 it answers 79 of 80 large cells and finds all 15 violations; MILP answers 77, α,β-CROWN 67. α,β-CROWN struggles to *prove* (12 timeouts on fB) but finds counterexamples in a few hundredths of a second thanks to its initial attack. On P1 for fB, where the truth is known (d = 0 everywhere), no method wins for every τ: with τ = 0.1 MILP proves the most cells (29 of 40, split 27, α,β-CROWN 24); with τ = 0.3 split proves all 40 (α,β-CROWN 38, MILP 32). One possible explanation, which we have not tested: the MILP computes the exact range of d once for every τ, while branch and bound must tighten the bound below τ, which is harder for small τ.
+Among the complete methods, split leaves the fewest cells open (Figure 6). On P3 it answers 79 of the 80 large cells and finds all 15 violations, while MILP answers 77 and α,β-CROWN 67. The weak point of α,β-CROWN is proving the property, with 12 timeouts on fB. Its initial attack finds counterexamples quickly, with a median of 0.06 s. On P1 for fB, where we know that d = 0 everywhere, the ranking depends on τ. With τ = 0.1 MILP proves the most cells (29 of 40, against 27 for split and 24 for α,β-CROWN), but with τ = 0.3 split proves all 40, α,β-CROWN 38 and MILP 32. One possible explanation, which we have not tested, is that the MILP computes the exact range of d once for every τ, while branch and bound must tighten the bound below τ, which is harder when τ is small.
 
 ![Figure 6](results/figures/q3_complete_methods.png)
 *Figure 6. Complete methods on P3, 40 large cells per network, 60 s per solver call. Dotted: cells where P3 is true.*
 
-**Cost.** On P3, the median time per cell and network is 3.6 s for MILP, 17.7 s for split and 23.4 s for α,β-CROWN (internal time of its two race boxes). On a network of 128 ReLUs on a CPU the MILP is competitive, as the course anticipates (10²–10³ unstable ReLUs); α,β-CROWN is designed to scale to much larger networks on a GPU.
+As for cost, the median time on P3 per cell and network is 3.6 s for MILP, 17.7 s for split and 23.4 s for α,β-CROWN (internal time of its two race boxes). Our network has 128 ReLUs across the two copies and runs on a CPU, a setting in which the MILP is competitive. α,β-CROWN is designed to scale to much larger networks on a GPU.
 
-**P2 on fB is a structural limit of separate outputs.** α,β-CROWN verifies P2 on 91 of 100 2-D cells of fB and times out on 9, although P2 holds by construction. In the cells we inspected, the timeouts are exactly the cells the decision boundary crosses: near the boundary both outputs of h range over negative and positive values, and bounding them separately cannot show that they are equal, however much the box is split. The MILP, which encodes both copies on the same x, verifies 99. With the non-strict unsafe set α,β-CROWN also returned 6 "counterexamples" with both logits ≈ 10⁻⁸, which the strict decision (δ) removes.
+P2 on fB exposes a limit of bounding the two outputs separately. The property holds by construction, yet α,β-CROWN verifies it on only 91 of the 100 2-D cells and times out on the other 9. In the cells we inspected, the timeouts are exactly those crossed by the decision boundary. There both outputs of h take negative and positive values, and bounding them one at a time cannot show that they are equal, however much the box is split. The MILP, which encodes both copies on the same x, verifies 99. With the non-strict unsafe set, α,β-CROWN had also returned 6 "counterexamples" with both logits ≈ 10⁻⁸, which the strict decision (δ) removes.
 
-### Q4 · What does a verified individual fairness guarantee?
+### What a verified individual fairness guarantees
 
-fB is individually fair by construction, and we verify it. Yet its errors are as unequal between groups as those of fS (Figure 7): a false positive rate of 37% for African-American defendants against 16% for Caucasian ones (fS: 38% against 14%), and a false negative rate of 28% against 54% (fS: 27% against 60%). Age and priors carry information on race (Figure 8). A verified individual fairness rules out a *direct* dependence of the decision on race; it does not rule out group disparities that pass through correlated features.
+fB is individually fair by construction, and we verify it. Yet its errors are as unequal between groups as those of fS (Figure 7). Its false positive rate is 37% for African-American defendants and 16% for Caucasian ones (38% and 14% for fS), and its false negative rate is 28% and 54% respectively (27% and 60% for fS). Age and priors carry information on race (Figure 8). Verifying individual fairness therefore rules out a direct dependence of the decision on race, but group disparities can still pass through correlated features.
 
 ![Figure 7](results/figures/q4_fpr_by_group.png)
 *Figure 7. False positive rate on the test set (1,056 people) per race group.*
@@ -139,14 +141,12 @@ fB is individually fair by construction, and we verify it. Yet its errors are as
 
 ## 7. Limitations
 
-- **Samples.** Method comparisons use stratified samples (100 and 40 cells per network) chosen to contain violations; counts of violated cells are not frequencies of the domain. Domain-level answers come from the enumeration.
-- **One training run per network.** The verification certifies these two networks; the monotonicity defects in extrapolated regions depend on how each network was trained, and we do not claim they hold for the architecture.
-- **Domain.** The domain contains impossible profiles; we separate plausible and extrapolated profiles with a simple rule on juvenile counts, which does not exclude every implausible combination (for instance young age with many priors).
-- **Two groups, binary race.** Fairness is certified between African-American and Caucasian defendants only.
-- **Integer vs continuous.** split answers on integer profiles, MILP and α,β-CROWN on the continuous relaxation: on 2 cells of fS (P2) the latter found continuous counterexamples that do not exist on integers.
-- **Times.** α,β-CROWN times are internal; MILP and split run in our Python process. Times of the two cell designs come from different machines.
+We compare the methods on stratified samples (100 and 40 cells per network) chosen to contain violations, so the number of violated cells in a sample says nothing about how frequent violations are in the domain. For that we rely on the enumeration. We also trained each network only once. The verification certifies these two networks, and since the monotonicity defects in the extrapolated regions depend on how each was trained, we do not claim that they hold for the architecture.
+
+The domain contains impossible profiles. We separate plausible from extrapolated ones with a simple rule on the juvenile counts, which still lets through some implausible combinations, such as a very young person with many priors. Race is binary in our setting, so fairness is certified between African-American and Caucasian defendants only.
+
+The methods also do not all answer the same question. split works on integer profiles, while MILP and α,β-CROWN work on the continuous relaxation, and on 2 cells of fS (P2) the latter two found counterexamples that do not exist on integers. Finally, α,β-CROWN times are internal, MILP and split run in our Python process, and the two cell designs ran on different machines.
 
 ## 8. Use of large language models
 
-We used Claude Opus 5.5 and Claude Sonnet 5.5 as an assistant throughout the project: to review code and make design choices about it, to generate code for the plots, and to generate the presentation slides. Every part of the work was followed by us, LLMs acted only as a pair of extra eyes and hands. We did not use LLMs to generate the report text, which is our own.
-
+We've used LLMs (Claude) as an assistant throughout the project: to review the code and the methodology, to write parts of the code (the large-cell design, the analysis tables and the figures), and to draft this report. Every part of the work was checked, run and discussed by us, and we can explain each of its choices.
