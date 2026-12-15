@@ -18,12 +18,13 @@ The domain is small enough to enumerate (about 12 million integer profiles), so 
 
 ## 2. Data and models
 
-**Data**
+### Data
  `compas-scores-two-years.csv` (ProPublica) with the standard filter (screening within ±30 days, `is_recid ≠ −1`, charge degree not "O", score available): 6,172 rows. 
  We keep the two largest race groups: 5,278 individuals (3,175 African-American, 2,103 Caucasian), so every fairness result holds between these two groups only. 
  Target feature: `two_year_recid`. Features (8): age, sex, race (binary), priors count, three juvenile counts (felonies, misdemeanours, other), charge degree (felony / misdemeanour).
 
-**Models.** An MLP with 8 input features, two hidden layers with 32 ReLU neurons each and a logit output (decision "high risk of recidivism" if $f > 0$). 
+### Models
+An MLP with 8 input features, two hidden layers with 32 ReLU neurons each and a logit output (decision "high risk of recidivism" if $f > 0$). 
 
 We split the data into train (80%) and test (20%).
 Then we train two networks:
@@ -39,11 +40,11 @@ We verify three properties, each comparing two inputs of the same network. The f
 
 Let $x$ be a profile, $r \in \{0, 1\}$ the race and $e_p$ the unit vector of priors count. Each property is verified on a composed network built from two copies of the same $(x,r)$ with shared input:
 
-| | Composed network | Property |
-|---|---|---|
+| | Composed network | Property                                                                    |
+|---|---|-----------------------------------------------------------------------------|
 | P1 (graded fairness) | $d(x) = f(x, 1) − f(x, 0)$ | $\|d(x)\| \leq \tau$ for every $x$ in the cell, $\tau \in \{0.05, ..., 1\}$ |
-| P2 (decision fairness) | $h(x) = [f(x, 0), f(x, 1)]$ | no $x$ receives opposite decisions |
-| P3 (monotonicity) | $gM(x) = f(x + e_p) − f(x)$ | $gM(x) ≥ −\eta$, $\eta = 10^{-4}$, priors $\leq 37$ |
+| P2 (decision fairness) | $h(x) = [f(x, 0), f(x, 1)]$ | no $x$ receives opposite decisions                                          |
+| P3 (monotonicity) | $gM(x) = f(x + e_p) − f(x)$ | $gM(x) \geq −\eta$, $\eta = 10^{-4}$, priors $\leq 37$                       |
 
 P3 tolerates a drop of $\eta = 10^{-4}$: when an extra prior leaves the score unchanged, verifiers compute a bound slightly below zero and could not prove $gM \geq 0$.
 
@@ -57,16 +58,17 @@ With $\delta = 0$, a point where both logits are exactly 0 would count as unsafe
 
 ## 4. Domain, cells and ground truth
 
-The domain is the observed range of each feature (age 18–80, priors 0–38, juvenile counts 0–10 / 0–13 / 0–7). Age and priors are split into 10 × 10 bands. Binary features are fixed in each cell, never relaxed: a relaxed sex or race in [0, 1] adds profiles that do not exist. For P3 race is fixed too, one box per race. Continuous relaxation of the integer features is kept: a proof on the box holds for all its integer profiles, while a continuous counterexample is checked on integers.
+The domain is the observed range of each feature (age 18–80, priors 0–38, juvenile counts 0–10 / 0–13 / 0–7). Age and priors are split into 10 × 10 bands. Continuous relaxation is used only on integer features. Binary features (sex, race, charge degree) are fixed in each cell, because relaxing them creates profiles that do not exist, such as race = 0.5. For P3 this means one box per race. A proof on a box holds for all its integer profiles, while a continuous counterexample must be checked on integers.
 
 We use two cell designs:
 
-- **2-D cells**: every discrete feature fixed, only age and priors vary (about 25 integer profiles). 492,800 cells; 100 sampled with a fixed, stratified rule (rare juvenile counts, P3 violated, P2 violated, near the boundary, clean).
-- **Large cells**: only sex and charge degree fixed, juvenile counts free (about 35,000 profiles). 400 cells; 40 sampled (P3 violated, P1 non-trivial, other).
+- **2-D cells**: only age and priors vary, and every other discrete feature is fixed. There are 492,800 cells of about 25 integer profiles each, and we verify 100, drawn with a fixed, stratified rule (rare juvenile counts, P3 violated, P2 violated, near the boundary, clean).
+- **Large cells**: the juvenile counts are free too, so only sex and charge degree are fixed. There are 400 cells of about 30,000 integer profiles each, and we verify 40 (P3 violated, P1 non-trivial, other).
 
-A width scan on three cells (`results/scan.csv`) and a pilot (`results/pilot_juv.csv`) motivated the second design: with every discrete feature free (~107 unstable ReLUs) no incomplete method certifies anything; on 2-D cells (0–24 unstable ReLUs) every method agrees; with juvenile counts free (34–91 unstable ReLUs) verified, falsified and unknown coexist and the complete methods differ.
+We added the large cells after a width scan on three cells (`results/scan.csv`) and a pilot (`results/pilot_juv.csv`). In the scan, with every discrete feature free (55–110 unstable ReLUs), no incomplete method certifies P3. On the 2-D cells (0–24 unstable ReLUs), CROWN, $\alpha$-CROWN, $\alpha,\beta$-CROWN and MILP all verify P3. With the juvenile counts free (34–91), we see verified, falsified and unknown results, and MILP and $\alpha,\beta$-CROWN no longer always agree.
 
-**Ground truth.** We evaluate both networks in float64 on every integer profile: 12.1 million profiles for P1/P2 and 23.6 million for P3 per network. The domain contains impossible profiles, such as an 18-year-old with 38 priors; we therefore separate *plausible* profiles (all three juvenile counts ≤ 2, the 99th percentile of the data) from *extrapolated* ones, and report results on the 5,278 real people.
+### Ground truth
+We evaluate both networks in float64 on every integer profile: 12.1 million profiles for P1/P2 and 23.6 million for P3 per network. The domain contains impossible profiles, such as an 18-year-old with 38 priors; we therefore separate *plausible* profiles (all three juvenile counts ≤ 2, the 99th percentile of the data) from *extrapolated* ones, and report results on the 5,278 real people.
 
 ## 5. Methods
 
